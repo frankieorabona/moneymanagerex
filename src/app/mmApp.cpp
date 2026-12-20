@@ -265,7 +265,10 @@ bool OnInitImpl(mmApp* app)
             default:
                 break;
         }
-        if (app->SetAppearance(appearance) != wxApp::AppearanceResult::Ok)
+        const bool nativeAppearanceEnabled =
+            app->SetAppearance(appearance) == wxApp::AppearanceResult::Ok;
+        setNativeAppearanceEnabled(nativeAppearanceEnabled);
+        if (!nativeAppearanceEnabled)
             wxLogDebug("Could not set native Windows appearance; using existing theme handling.");
     }
 #endif

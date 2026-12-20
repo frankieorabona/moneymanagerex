@@ -38,6 +38,10 @@
 #include <wx/fs_mem.h>
 #include <wx/webview.h>
 #include <wx/dataview.h>
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+#include <wx/listbox.h>
+#include <wx/settings.h>
+#endif
 
 #include "build.h"
 #include "base/_constants.h"
@@ -160,11 +164,32 @@ void mmThemeAutoColour([[maybe_unused]] wxWindow* object, [[maybe_unused]] bool 
 #endif
 }
 
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+namespace
+{
+    bool s_nativeAppearanceEnabled = false;
+}
+
+void setNativeAppearanceEnabled(bool enabled)
+{
+    s_nativeAppearanceEnabled = enabled;
+}
+#endif
+
 void enableMSWDarkMode([[maybe_unused]] wxWindow* object, [[maybe_unused]] bool darkMode)
 {
 #ifdef __WXMSW__
     if (darkMode)
     {
+#if wxCHECK_VERSION(3, 3, 0)
+        // wxWidgets selects the appropriate native theme for plain list boxes
+        // depending on the Windows version. Overriding it with DarkMode_Explorer
+        // can make selected entries unreadable. Keep legacy handling unchanged
+        // for themes that have not enabled native appearance and other controls.
+        if (s_nativeAppearanceEnabled && wxSystemSettings::GetAppearance().IsDark()
+            && typeid(*object) == typeid(wxListBox))
+            return;
+#endif
         BOOL enabled = TRUE;
         DwmSetWindowAttribute(object->GetHWND(), DWMWA_USE_IMMERSIVE_DARK_MODE, &enabled, sizeof(enabled));
         SetWindowTheme(object->GetHWND(), L"DarkMode_Explorer", NULL);
