@@ -21,7 +21,11 @@ environment:
   path: '%path%;C:\cygwin64\bin'
   # clcache config
   clcVer: 4.1.0
+  # Remain disabled for dependency builds and normal/release jobs. The theme
+  # development job probes the cache before opting in for MMEX itself.
   CLCACHE_DISABLE: 1
+  MMEX_THEME_FAST_BUILD: '0'
+  MMEX_THEME_TRY_CLCACHE: '0'
   # libcurl config
   curlVer: 8_5_0
   curldir: C:\curl-$(curlVer)
@@ -48,11 +52,16 @@ init:
 - if %platform:~-2%==64 (set arch=amd64) else (set arch=amd64_x86)
 - set "vcvarsall=%VS170COMNTOOLS%..\..\VC\Auxiliary\Build\vcvarsall.bat"
 - call "%vcvarsall%" %arch%
+# Keep the genuine compiler path before install prepends clcache to PATH.
+- if /i "%APPVEYOR_REPO_TAG%"=="true" set "MMEX_THEME_FAST_BUILD=0"
+- if "%MMEX_THEME_FAST_BUILD%"=="1" set "CLCACHE_CL="
+- if "%MMEX_THEME_FAST_BUILD%"=="1" for /f "delims=" %%c in ('where cl.exe') do
+    if not defined CLCACHE_CL set "CLCACHE_CL=%%c"
 # detect MSVC compiler version
 - for /f "tokens=1,2 delims=." %%a in ('cl 2^>^&1 ^| findstr /r "\<[0-9][0-9]*\.[0-9][0-9]*\."') do (
     for %%c in (%%a%%b) do set "clver=%%c"
   )
-- echo %clver% > ..\MSVC_ver.txt
+- echo %clver% %VCToolsVersion% %WindowsSDKVersion% > ..\MSVC_ver.txt
 # Set wxWidgets library paths
 - if %platform:~-2%==64 set wxSuff=_x64
 - set "wxLibFolder=%wxwin%\lib\vc%wxSuff%"
@@ -62,20 +71,44 @@ init:
 - set "curlLibFolder=%curldir%\vc%comp%%xp%%wxSuff%_%configuration%"
 - if %curlStatic%==ON (set curlLibFolder=%curlLibFolder%_lib)
   else (set curlLibFolder=%curlLibFolder%_dll)
+# Dependency cache keys depend on the ABI, versions and build options, not on
+# unrelated edits to this CI file. Increment the key revision if these
+# dependency build commands change in a way not represented in the key.
+- echo wx-v1 %wxVer% %wxShared% %platform% %configuration% %comp% %VCToolsVersion% %WindowsSDKVersion% edge=ON vendor=mmex > ..\MMEX_wx_cache_key.txt
+- echo curl-v1 %curlVer% %curlStatic% %platform% %configuration% %comp% %VCToolsVersion% %WindowsSDKVersion% http-only=ON schannel=ON > ..\MMEX_curl_cache_key.txt
 # Print some info
 - echo %APPVEYOR_BUILD_WORKER_IMAGE% %platform% v%comp%%xp% %configuration% %arch%
 # clcache unique directory
 - set "CLCACHE_DIR=C:\clcache-%APPVEYOR_BUILD_WORKER_IMAGE%-%platform%-v%comp%%xp%"
+# Isolate the opt-in experiment from the existing (disabled) cache and other
+# configurations. Never cache build/, generated DB files, or linked binaries.
+- if "%MMEX_THEME_FAST_BUILD%"=="1" set "CLCACHE_DIR=C:\clcache-mmex-theme-v1-%APPVEYOR_BUILD_WORKER_IMAGE%-%platform%-v%comp%%xp%-%configuration%"
 # prepare cmake options
 - set "gen=17 2022" & set "tool=v%comp%%xp%,host=x64"
 
 cache:
-- '%wxwin%\lib -> .appveyor.yml'
-- '%wxwin%\include -> .appveyor.yml'
-- '%curlLibFolder%'
+- '%wxwin%\lib -> ..\MMEX_wx_cache_key.txt'
+- '%wxwin%\include -> ..\MMEX_wx_cache_key.txt'
+- '%curlLibFolder% -> ..\MMEX_curl_cache_key.txt'
 - '%CLCACHE_DIR% -> ..\MSVC_ver.txt'
 
 install:
+- echo [%DATE% %TIME%] Preparing build dependencies
+# Cache restoration has already run. A cold library build takes ~35 minutes;
+# the combined cold dependency + application compile exceeded the hosted job
+# time limit. Warm the dependency cache in a successful separate job first.
+# Check both headers and real library files, not just existing directories.
+- set "MMEX_REBUILD_WX=0"
+- if not exist "%wxwin%\include\wx\wx.h" set "MMEX_REBUILD_WX=1"
+- if not exist "%wxLibFolder%\wxmsw*_core.lib" set "MMEX_REBUILD_WX=1"
+- if not exist "%wxLibFolder%\wxmsw*_webview.lib" set "MMEX_REBUILD_WX=1"
+- set "MMEX_REBUILD_CURL=0"
+- if not exist "%curlLibFolder%\include\curl\curl.h" set "MMEX_REBUILD_CURL=1"
+- if not exist "%curlLibFolder%\lib\*curl*.lib" set "MMEX_REBUILD_CURL=1"
+- set "MMEX_THEME_DEPS_ONLY=0"
+- if "%MMEX_THEME_FAST_BUILD%"=="1" if "%MMEX_REBUILD_WX%"=="1" set "MMEX_THEME_DEPS_ONLY=1"
+- if "%MMEX_THEME_FAST_BUILD%"=="1" if "%MMEX_REBUILD_CURL%"=="1" set "MMEX_THEME_DEPS_ONLY=1"
+- if "%MMEX_THEME_DEPS_ONLY%"=="1" echo Dependency cache is cold - dependency-only warmup job
 # setup clcache
 - nuget install clcache -Version %clcVer% -ExcludeVersion -Verbosity quiet
 - copy clcache\clcache-%clcVer%\clcache.exe clcache\clcache-%clcVer%\cl.exe
@@ -87,7 +120,7 @@ install:
     set "wxFlags=CPPFLAGS=/arch:SSE CFLAGS=/arch:SSE" &&
     set "cmake_gen=-DCMAKE_GENERATOR_PLATFORM=WIN32"
   ) else (set "cmake_gen=-DCMAKE_GENERATOR_PLATFORM=x64")
-- if not exist "%wxLibFolder%" (
+- if "%MMEX_REBUILD_WX%"=="1" (
     echo Building wxWidgets %wxVer% &&
     (curl -fsSL --fail-early -O %wxURL%/wxWidgets-%wxVer%.7z &&
     7z x -y "-o%wxwin%" wx*-%wxVer%*.7z) &&
@@ -104,7 +137,7 @@ install:
     set "curlConf=-DENABLE_DEBUG=ON" &&
     set "curlFlags=/Z7"
   )
-- if not exist "%curlLibFolder%" (
+- if "%MMEX_REBUILD_CURL%"=="1" (
     echo Building libcurl %curlVer% &
     git clone -q --depth=1 -b curl-%curlVer% --single-branch https://github.com/curl/curl.git %curldir%-src &&
     mkdir %curldir%-src\build && cd %curldir%-src\build &&
@@ -118,6 +151,17 @@ install:
     cmake --build . --target install --config %configuration%
       -- /maxcpucount /verbosity:minimal /nologo /p:PreferredToolArchitecture=x64 %curlFlags%
   )
+# Verify that the cache is complete before marking a warmup job successful.
+- if not exist "%wxwin%\include\wx\wx.h" exit /b 1
+- if not exist "%wxLibFolder%\wxmsw*_core.lib" exit /b 1
+- if not exist "%wxLibFolder%\wxmsw*_webview.lib" exit /b 1
+- if not exist "%curlLibFolder%\include\curl\curl.h" exit /b 1
+- if not exist "%curlLibFolder%\lib\*curl*.lib" exit /b 1
+# appveyor exit finalizes successful jobs, including cache save, by default.
+# A warmup is deliberately not a package build; rerun the SAME commit afterwards.
+- if "%MMEX_THEME_DEPS_ONLY%"=="1" echo [%DATE% %TIME%] DEPENDENCY CACHE WARMUP COMPLETE - rebuild this commit to produce the portable ZIP
+- if "%MMEX_THEME_DEPS_ONLY%"=="1" set "APPVEYOR_SKIP_FINALIZE_ON_EXIT="
+- if "%MMEX_THEME_DEPS_ONLY%"=="1" appveyor exit
 
 before_build:
 - cd %APPVEYOR_BUILD_FOLDER%
@@ -131,12 +175,24 @@ before_build:
 
 build_script:
 - mkdir build & cd build
+- if "%MMEX_THEME_FAST_BUILD%"=="1" call "%APPVEYOR_BUILD_FOLDER%\util\appveyor-theme-cache.cmd"
 - if %configuration%==Debug
     set "cmake_def=-DCMAKE_INSTALL_DEBUG_LIBRARIES=ON -DCMAKE_INSTALL_DEBUG_LIBRARIES_ONLY=ON"
 - set "cmake_def=%cmake_def% -DCMAKE_PREFIX_PATH=%curlLibFolder% -DwxWidgets_USE_REL_AND_DBG=0"
 - cmake --graphviz=mmex.dot -T %tool% -G "Visual Studio %gen%" %cmake_gen% %cmake_def% ..
-- cmake --build . --target package --config %configuration%
-    -- /maxcpucount /verbosity:minimal /nologo /p:PreferredToolArchitecture=x64
+- echo [%DATE% %TIME%] Building MMEX
+# Build the default target and then package only ZIP for the theme test job.
+# Keep the upstream full package target for other branches and tagged builds.
+- if "%MMEX_THEME_FAST_BUILD%"=="1" (
+    cmake --build . --config %configuration%
+      -- /maxcpucount /verbosity:minimal /nologo /p:PreferredToolArchitecture=x64
+  ) else (
+    cmake --build . --target package --config %configuration%
+      -- /maxcpucount /verbosity:minimal /nologo /p:PreferredToolArchitecture=x64
+  )
+- if "%MMEX_THEME_FAST_BUILD%"=="1" echo [%DATE% %TIME%] Creating portable ZIP
+- if "%MMEX_THEME_FAST_BUILD%"=="1" cpack -G ZIP -C %configuration%
+- echo [%DATE% %TIME%] MMEX build and packaging completed
 
 after_build:
 - clcache -s
@@ -148,6 +204,11 @@ after_build:
         fsutil file createnew "%%~nf%xp%%pkgsuff%\mmexini.db3" 0 &&
         7z a "%%f" "%%~nf%xp%%pkgsuff%\mmexini.db3" &&   
         move "%%f" "..\%%~nf%xp%%pkgsuff%-portable.zip")
+- if "%MMEX_THEME_FAST_BUILD%"=="1" if not exist "%APPVEYOR_BUILD_FOLDER%\*-portable.zip" exit /b 1
+# No installer is expected in the portable-only job. Preserve its deployment
+# name whenever the full build actually creates one.
+- ps: Get-ChildItem -LiteralPath $env:APPVEYOR_BUILD_FOLDER -Filter '*.exe' -File |
+      ForEach-Object { Push-AppveyorArtifact $_.FullName -FileName $_.Name -DeploymentName installer }
 
 test: off
 
@@ -159,8 +220,6 @@ on_success:
   )
 
 artifacts:
-  - path: '*.exe'
-    name: installer
   - path: '*.zip'
     name: portable
   - path: build\mmex.dot
@@ -177,6 +236,19 @@ deploy:
   on:
     appveyor_repo_tag: true # deploy on tag push only
     configuration: Release  # Debug contains non-redist MS DLLs
+
+# The Windows x64 theme development branch is the only fast-build consumer.
+# Other branches keep both platforms, the normal packaging and cache policy.
+for:
+  - branches:
+      only:
+        - feature/theme-enhancements
+    platform:
+      - x64
+    environment:
+      MMEX_THEME_FAST_BUILD: '1'
+      MMEX_THEME_TRY_CLCACHE: '1'
+    deploy: off
 
 #notifications:
 #- provider: Slack
