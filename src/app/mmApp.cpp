@@ -34,6 +34,7 @@
 #include "util/mmDateRange2.h"
 #include "util/_util.h"
 #include "util/_simple.h"
+#include "model/PrefModel.h"
 #include "model/SettingModel.h"
 #include "model/UsageModel.h"
 #include "mmFrame.h"
@@ -246,6 +247,24 @@ bool OnInitImpl(mmApp* app)
 
     /* Load general MMEX Custom Settings */
     PrefModel::instance().load(false);
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    // Set the native application appearance before constructing any dialogs
+    // or the main frame. Theme colours alone do not enable dark MSW controls.
+    wxApp::Appearance appearance = wxApp::Appearance::System;
+    switch (PrefModel::instance().getThemeMode()) {
+        case PrefModel::THEME_MODE::LIGHT:
+            appearance = wxApp::Appearance::Light;
+            break;
+        case PrefModel::THEME_MODE::DARK:
+            appearance = wxApp::Appearance::Dark;
+            break;
+        default:
+            break;
+    }
+    if (app->SetAppearance(appearance) != wxApp::AppearanceResult::Ok)
+        wxLogDebug("Could not set native Windows appearance; using existing theme handling.");
+#endif
 
     // checks (only in Debug build)
 #ifndef NDEBUG
