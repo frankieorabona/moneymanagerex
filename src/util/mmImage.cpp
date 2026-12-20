@@ -23,11 +23,15 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <memory>
 #include <map>
 #include <array>
+#include <algorithm>
+#include <set>
 
 #include <wx/image.h>
 #include <wx/bitmap.h>
 #include <wx/sharedptr.h>
 #include <wx/zipstrm.h>
+#include <wx/dir.h>
+#include <wx/wfstream.h>
 #include <wx/rawbmp.h>
 #include <wx/fs_mem.h>
 #include <wx/mstream.h>
@@ -286,6 +290,99 @@ int mmImage::getIconSizeIdx(const int iconSize)
         return -1;
 
     return it->first;
+}
+
+// Inspect the selected theme before initializing native Windows appearance.
+// Do not load icons, query system colours, or change settings during this check.
+bool mmImage::supportsNativeDarkMode()
+{
+    const auto findTheme = [](const wxString& themeDir, const wxString& themeName) {
+        if (!wxDir::Exists(themeDir))
+            return wxString();
+
+        wxDir directory(themeDir);
+        if (!directory.IsOpened())
+            return wxString();
+
+        wxString filename;
+        for (bool cont = directory.GetFirst(&filename, "*.mmextheme", wxDIR_FILES);
+            cont; cont = directory.GetNext(&filename)) {
+            const wxFileName themeFile(themeDir, filename);
+            if (themeFile.GetName() == themeName)
+                return themeFile.GetFullPath();
+        }
+        return wxString();
+    };
+
+    // Use the same resource-before-user precedence as loadTheme().
+    const wxString themeName = SettingModel::instance().getTheme();
+    wxString path = findTheme(mmPath::getPathResource(mmPath::THEMESDIR), themeName);
+    if (path.IsEmpty())
+        path = findTheme(mmPath::getPathUser(mmPath::USERTHEMEDIR), themeName);
+    if (path.IsEmpty())
+        return false;
+
+    wxFileInputStream themeZip(path);
+    if (!themeZip.IsOk())
+        return false;
+
+    wxZipInputStream themeStream(themeZip);
+    std::unique_ptr<wxZipEntry> entry;
+    std::set<std::string> files;
+    rapidjson::Document metadata;
+    while (entry.reset(themeStream.GetNextEntry()), entry) {
+        if (entry->IsDir())
+            continue;
+        const wxString filename = wxFileName(entry->GetName()).GetFullName();
+        const std::string name(filename.mb_str());
+        // Ambiguous flattened filenames are unsafe for native appearance.
+        if (!files.insert(name).second)
+            return false;
+        if (name == "_theme.json") {
+            wxMemoryOutputStream memOut(nullptr);
+            themeStream.Read(memOut);
+            const wxStreamBuffer* buffer = memOut.GetOutputStreamBuffer();
+            if (!buffer->GetBufferSize())
+                return false;
+            metadata.Parse(static_cast<const char*>(buffer->GetBufferStart()),
+                buffer->GetBufferSize());
+            if (metadata.HasParseError())
+                return false;
+        }
+    }
+
+    if (!metadata.IsObject() || !metadata.HasMember("theme") ||
+        !metadata["theme"].IsObject())
+        return false;
+
+    const auto& theme = metadata["theme"];
+    for (const char* key : { "name", "description" }) {
+        if (!theme.HasMember(key) || !theme[key].IsString() ||
+            !theme[key].GetStringLength())
+            return false;
+    }
+
+    const auto hasVariant = [&files](const std::string& prefix) {
+        return files.count(prefix + "master.css") &&
+            std::all_of(iconName2enum.begin(), iconName2enum.end(),
+                [&files, &prefix](const auto& icon) {
+                    return files.count(prefix + icon.first) != 0;
+                });
+    };
+
+    // Any dark-prefixed resource makes the existing loader select dark files
+    // exclusively in dark mode. Reject incomplete variants conservatively.
+    const bool hasDarkFiles = std::any_of(files.begin(), files.end(),
+        [](const std::string& name) { return name.compare(0, 5, "dark-") == 0; });
+    const bool hasDarkVariant = hasVariant("dark-");
+    if (!hasVariant("") || (hasDarkFiles && !hasDarkVariant))
+        return false;
+
+    // Theme authors may explicitly opt in (e.g. a dark-only theme) or opt out.
+    // Older single-variant themes keep the previous MMEX appearance handling.
+    if (theme.HasMember("nativeDarkMode"))
+        return theme["nativeDarkMode"].IsBool() && theme["nativeDarkMode"].GetBool();
+    return hasDarkVariant;
 }
 
 bool mmImage::processThemes(wxString themeDir, wxString myTheme, bool metaPhase)

@@ -262,6 +262,7 @@ private:
     static void reverttoDefaultTheme();
 
 public:
+    static bool supportsNativeDarkMode();
     static void loadTheme();
     static void closeTheme();
     static auto themeMetaString(int ref) -> const wxString;
