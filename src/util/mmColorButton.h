@@ -23,6 +23,20 @@
 
 #include "base/_defs.h"
 
+// A button that represents an actual user colour, not theme decoration.
+// Keep the selected value independently of the native widget's paint state.
+class mmColorSwatchButton : public wxButton
+{
+public:
+    using wxButton::wxButton;
+
+    const wxColour& GetSwatchColour() const { return m_colour; }
+    void SetSwatchColour(const wxColour& colour);
+
+private:
+    wxColour m_colour;
+};
+
 class mmColorButton : public wxButton
 {
     wxDECLARE_EVENT_TABLE();

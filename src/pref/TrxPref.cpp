@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "base/_constants.h"
 #include "base/mmUserColor.h"
 #include "util/_util.h"
+#include "util/mmColorButton.h"
 
 #include "model/PrefModel.h"
 
@@ -264,36 +265,35 @@ void TrxPref::Create()
     homePanelSizer->Add(colorsSizer, wxSizerFlags(g_flagsExpand).Proportion(0));
 
     int size_x = 30;
-    m_UDFCB1 = new wxButton(colorsBox, wxID_HIGHEST + 11, "1", wxDefaultPosition, wxSize(size_x, -1), 0);
-    m_UDFCB1->SetBackgroundColour(mmUserColor::s_color1);
+    m_UDFCB1 = new mmColorSwatchButton(colorsBox, wxID_HIGHEST + 11, "1", wxDefaultPosition, wxSize(size_x, -1), 0);
+    m_UDFCB1->SetSwatchColour(mmUserColor::s_color1);
     colorsSizer->Add(m_UDFCB1, g_flagsH);
 
-    m_UDFCB2 = new wxButton(colorsBox, wxID_HIGHEST + 22, "2", wxDefaultPosition, wxSize(size_x, -1), 0);
-    m_UDFCB2->SetBackgroundColour(mmUserColor::s_color2);
+    m_UDFCB2 = new mmColorSwatchButton(colorsBox, wxID_HIGHEST + 22, "2", wxDefaultPosition, wxSize(size_x, -1), 0);
+    m_UDFCB2->SetSwatchColour(mmUserColor::s_color2);
     colorsSizer->Add(m_UDFCB2, g_flagsH);
 
-    m_UDFCB3 = new wxButton(colorsBox, wxID_HIGHEST + 33, "3", wxDefaultPosition, wxSize(size_x, -1), 0);
-    m_UDFCB3->SetBackgroundColour(mmUserColor::s_color3);
+    m_UDFCB3 = new mmColorSwatchButton(colorsBox, wxID_HIGHEST + 33, "3", wxDefaultPosition, wxSize(size_x, -1), 0);
+    m_UDFCB3->SetSwatchColour(mmUserColor::s_color3);
     colorsSizer->Add(m_UDFCB3, g_flagsH);
 
-    m_UDFCB4 = new wxButton(colorsBox, wxID_HIGHEST + 44, "4", wxDefaultPosition, wxSize(size_x, -1), 0);
-    m_UDFCB4->SetBackgroundColour(mmUserColor::s_color4);
+    m_UDFCB4 = new mmColorSwatchButton(colorsBox, wxID_HIGHEST + 44, "4", wxDefaultPosition, wxSize(size_x, -1), 0);
+    m_UDFCB4->SetSwatchColour(mmUserColor::s_color4);
     colorsSizer->Add(m_UDFCB4, g_flagsH);
 
-    m_UDFCB5 = new wxButton(colorsBox, wxID_HIGHEST + 55, "5", wxDefaultPosition, wxSize(size_x, -1), 0);
-    m_UDFCB5->SetBackgroundColour(mmUserColor::s_color5);
+    m_UDFCB5 = new mmColorSwatchButton(colorsBox, wxID_HIGHEST + 55, "5", wxDefaultPosition, wxSize(size_x, -1), 0);
+    m_UDFCB5->SetSwatchColour(mmUserColor::s_color5);
     colorsSizer->Add(m_UDFCB5, g_flagsH);
 
-    m_UDFCB6 = new wxButton(colorsBox, wxID_HIGHEST + 66, "6", wxDefaultPosition, wxSize(size_x, -1), 0);
-    m_UDFCB6->SetBackgroundColour(mmUserColor::s_color6);
+    m_UDFCB6 = new mmColorSwatchButton(colorsBox, wxID_HIGHEST + 66, "6", wxDefaultPosition, wxSize(size_x, -1), 0);
+    m_UDFCB6->SetSwatchColour(mmUserColor::s_color6);
     colorsSizer->Add(m_UDFCB6, g_flagsH);
 
-    m_UDFCB7 = new wxButton(colorsBox, wxID_HIGHEST + 77, "7", wxDefaultPosition, wxSize(size_x, -1), 0);
-    m_UDFCB7->SetBackgroundColour(mmUserColor::s_color7);
+    m_UDFCB7 = new mmColorSwatchButton(colorsBox, wxID_HIGHEST + 77, "7", wxDefaultPosition, wxSize(size_x, -1), 0);
+    m_UDFCB7->SetSwatchColour(mmUserColor::s_color7);
     colorsSizer->Add(m_UDFCB7, g_flagsH);
 
     wxButton* reset = new wxButton(colorsBox, wxID_REDO, _t("Default"), wxDefaultPosition, wxDefaultSize, 0);
-    m_UDFCB7->SetBackgroundColour(mmUserColor::s_color7);
     colorsSizer->Add(reset, g_flagsH);
 
     SetBoldFontToStaticBoxHeader(transSettingsStaticBox);
@@ -334,13 +334,13 @@ bool TrxPref::SaveSettings()
     PrefModel::instance().saveUseTransDateTime(m_use_trans_date_time->GetValue());
     PrefModel::instance().saveTreatDateAsSN(m_treat_date_as_SN->GetValue());
 
-    mmUserColor::s_color1 = m_UDFCB1->GetBackgroundColour();
-    mmUserColor::s_color2 = m_UDFCB2->GetBackgroundColour();
-    mmUserColor::s_color3 = m_UDFCB3->GetBackgroundColour();
-    mmUserColor::s_color4 = m_UDFCB4->GetBackgroundColour();
-    mmUserColor::s_color5 = m_UDFCB5->GetBackgroundColour();
-    mmUserColor::s_color6 = m_UDFCB6->GetBackgroundColour();
-    mmUserColor::s_color7 = m_UDFCB7->GetBackgroundColour();
+    mmUserColor::s_color1 = m_UDFCB1->GetSwatchColour();
+    mmUserColor::s_color2 = m_UDFCB2->GetSwatchColour();
+    mmUserColor::s_color3 = m_UDFCB3->GetSwatchColour();
+    mmUserColor::s_color4 = m_UDFCB4->GetSwatchColour();
+    mmUserColor::s_color5 = m_UDFCB5->GetSwatchColour();
+    mmUserColor::s_color6 = m_UDFCB6->GetSwatchColour();
+    mmUserColor::s_color7 = m_UDFCB7->GetSwatchColour();
 
     InfoModel::instance().saveColour("USER_COLOR1", mmUserColor::s_color1);
     InfoModel::instance().saveColour("USER_COLOR2", mmUserColor::s_color2);
@@ -382,22 +382,22 @@ void TrxPref::OnNavTreeColorChanged(wxCommandEvent& event)
 {
     if (event.GetId() == wxID_REDO)
     {
-        mmLoadColorsFromDatabase(true);
-        m_UDFCB1->SetBackgroundColour(mmUserColor::s_color1);
-        m_UDFCB2->SetBackgroundColour(mmUserColor::s_color2);
-        m_UDFCB3->SetBackgroundColour(mmUserColor::s_color3);
-        m_UDFCB4->SetBackgroundColour(mmUserColor::s_color4);
-        m_UDFCB5->SetBackgroundColour(mmUserColor::s_color5);
-        m_UDFCB6->SetBackgroundColour(mmUserColor::s_color6);
-        m_UDFCB7->SetBackgroundColour(mmUserColor::s_color7);
+        // Reset only the pending values; apply them on SaveSettings(), not Cancel.
+        m_UDFCB1->SetSwatchColour(mmUserColor::getDefaultId(1));
+        m_UDFCB2->SetSwatchColour(mmUserColor::getDefaultId(2));
+        m_UDFCB3->SetSwatchColour(mmUserColor::getDefaultId(3));
+        m_UDFCB4->SetSwatchColour(mmUserColor::getDefaultId(4));
+        m_UDFCB5->SetSwatchColour(mmUserColor::getDefaultId(5));
+        m_UDFCB6->SetSwatchColour(mmUserColor::getDefaultId(6));
+        m_UDFCB7->SetSwatchColour(mmUserColor::getDefaultId(7));
         return;
     }
 
 
-    wxButton* button = wxDynamicCast(FindWindow(event.GetId()), wxButton);
+    auto* button = dynamic_cast<mmColorSwatchButton*>(event.GetEventObject());
     if (button)
     {
-        wxColour color = button->GetBackgroundColour();
+        wxColour color = button->GetSwatchColour();
         wxColourData data;
         data.SetChooseFull(true);
         data.SetColour(color);
@@ -406,7 +406,7 @@ void TrxPref::OnNavTreeColorChanged(wxCommandEvent& event)
         if (dialog.ShowModal() == wxID_OK)
         {
             color = dialog.GetColourData().GetColour();
-            button->SetBackgroundColour(color);
+            button->SetSwatchColour(color);
         }
     }
 }

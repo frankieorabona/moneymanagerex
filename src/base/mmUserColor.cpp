@@ -45,6 +45,21 @@ wxColour mmUserColor::getId(const int c)
     return wxNullColour;
 }
 
+wxColour mmUserColor::getDefaultId(const int c)
+{
+    switch (c)
+    {
+    case 1: return wxColour(246, 144, 144);
+    case 2: return wxColour(229, 196, 146);
+    case 3: return wxColour(245, 237, 149);
+    case 4: return wxColour(186, 226, 185);
+    case 5: return wxColour(135, 190, 219);
+    case 6: return wxColour(172, 167, 239);
+    case 7: return wxColour(212, 138, 215);
+    }
+    return wxNullColour;
+}
+
 const wxColor* mmUserColor::bestFontColor(const wxColour& background)
 {
     // http://stackoverflow.com/a/3943023/112731

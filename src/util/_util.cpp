@@ -45,6 +45,7 @@
 #include "table/_TableUpgrade.h"
 #include "mmPath.h"
 #include "mmImage.h"
+#include "mmColorButton.h"
 #include "_simple.h"
 
 #include "model/CurrencyHistoryModel.h"
@@ -91,6 +92,11 @@ bool isDark(wxColour c)
 void mmThemeAutoColour([[maybe_unused]] wxWindow* object, [[maybe_unused]] bool recursive)
 {
 #if !defined(__WXOSX__) && !defined(__WXGTK__)
+    // The background of a colour swatch represents user data. Never recolour
+    // it using the theme's generic button or panel palette.
+    if (dynamic_cast<mmColorSwatchButton*>(object))
+        return;
+
     bool darkMode = mmPlatform::isDarkMode();
     size_t type = typeid(*object).hash_code();
     wxString bg, fg;
@@ -306,13 +312,13 @@ wxString removeQuotes(wxString s)
 
 void mmLoadColorsFromDatabase(const bool def)
     {
-    mmUserColor::s_color1 = def ? wxColour(246, 144, 144) : InfoModel::instance().getColour("USER_COLOR1", wxColour(246, 144, 144));
-    mmUserColor::s_color2 = def ? wxColour(229, 196, 146) : InfoModel::instance().getColour("USER_COLOR2", wxColour(229, 196, 146));
-    mmUserColor::s_color3 = def ? wxColour(245, 237, 149) : InfoModel::instance().getColour("USER_COLOR3", wxColour(245, 237, 149));
-    mmUserColor::s_color4 = def ? wxColour(186, 226, 185) : InfoModel::instance().getColour("USER_COLOR4", wxColour(186, 226, 185));
-    mmUserColor::s_color5 = def ? wxColour(135, 190, 219) : InfoModel::instance().getColour("USER_COLOR5", wxColour(135, 190, 219));
-    mmUserColor::s_color6 = def ? wxColour(172, 167, 239) : InfoModel::instance().getColour("USER_COLOR6", wxColour(172, 167, 239));
-    mmUserColor::s_color7 = def ? wxColour(212, 138, 215) : InfoModel::instance().getColour("USER_COLOR7", wxColour(212, 138, 215));
+    mmUserColor::s_color1 = def ? mmUserColor::getDefaultId(1) : InfoModel::instance().getColour("USER_COLOR1", mmUserColor::getDefaultId(1));
+    mmUserColor::s_color2 = def ? mmUserColor::getDefaultId(2) : InfoModel::instance().getColour("USER_COLOR2", mmUserColor::getDefaultId(2));
+    mmUserColor::s_color3 = def ? mmUserColor::getDefaultId(3) : InfoModel::instance().getColour("USER_COLOR3", mmUserColor::getDefaultId(3));
+    mmUserColor::s_color4 = def ? mmUserColor::getDefaultId(4) : InfoModel::instance().getColour("USER_COLOR4", mmUserColor::getDefaultId(4));
+    mmUserColor::s_color5 = def ? mmUserColor::getDefaultId(5) : InfoModel::instance().getColour("USER_COLOR5", mmUserColor::getDefaultId(5));
+    mmUserColor::s_color6 = def ? mmUserColor::getDefaultId(6) : InfoModel::instance().getColour("USER_COLOR6", mmUserColor::getDefaultId(6));
+    mmUserColor::s_color7 = def ? mmUserColor::getDefaultId(7) : InfoModel::instance().getColour("USER_COLOR7", mmUserColor::getDefaultId(7));
 }
 
 //*-------------------------------------------------------------------------*//

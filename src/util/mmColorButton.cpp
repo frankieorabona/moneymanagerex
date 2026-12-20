@@ -25,6 +25,13 @@
 #include "mmImage.h"
 #include "_primitive.h"
 
+void mmColorSwatchButton::SetSwatchColour(const wxColour& colour)
+{
+    m_colour = colour;
+    SetBackgroundColour(colour);
+    SetForegroundColour(*mmUserColor::bestFontColor(colour));
+}
+
 wxBEGIN_EVENT_TABLE(mmColorButton, wxButton)
     EVT_MENU(wxID_ANY,   mmColorButton::onMenuSelected)
     EVT_BUTTON(wxID_ANY, mmColorButton::onColourButton)

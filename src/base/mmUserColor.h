@@ -36,5 +36,6 @@ public:
 
 public:
     static auto getId(const int c) -> wxColour;
+    static auto getDefaultId(const int c) -> wxColour;
     static auto bestFontColor(const wxColour& background) -> const wxColor*;
 };

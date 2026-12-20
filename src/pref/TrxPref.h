@@ -25,6 +25,8 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #include "_PrefBase.h"
 
+class mmColorSwatchButton;
+
 class TrxPref : public PrefBase
 {
 //    wxDECLARE_EVENT_TABLE();
@@ -51,13 +53,13 @@ private:
 
 private:
     /// Color Buttons.
-    wxButton* m_UDFCB1 = nullptr;
-    wxButton* m_UDFCB2 = nullptr;
-    wxButton* m_UDFCB3 = nullptr;
-    wxButton* m_UDFCB4 = nullptr;
-    wxButton* m_UDFCB5 = nullptr;
-    wxButton* m_UDFCB6 = nullptr;
-    wxButton* m_UDFCB7 = nullptr;
+    mmColorSwatchButton* m_UDFCB1 = nullptr;
+    mmColorSwatchButton* m_UDFCB2 = nullptr;
+    mmColorSwatchButton* m_UDFCB3 = nullptr;
+    mmColorSwatchButton* m_UDFCB4 = nullptr;
+    mmColorSwatchButton* m_UDFCB5 = nullptr;
+    mmColorSwatchButton* m_UDFCB6 = nullptr;
+    mmColorSwatchButton* m_UDFCB7 = nullptr;
 
     wxCheckBox* m_use_org_date_copy_paste = nullptr;
     wxCheckBox* m_use_org_date_duplicate = nullptr;
