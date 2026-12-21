@@ -182,12 +182,13 @@ void enableMSWDarkMode([[maybe_unused]] wxWindow* object, [[maybe_unused]] bool 
     if (darkMode)
     {
 #if wxCHECK_VERSION(3, 3, 0)
-        // wxWidgets selects the appropriate native theme for plain list boxes
-        // depending on the Windows version. Overriding it with DarkMode_Explorer
-        // can make selected entries unreadable. Keep legacy handling unchanged
-        // for themes that have not enabled native appearance and other controls.
+        // wxWidgets selects the appropriate native themes for plain list boxes
+        // and choices depending on the Windows version. On wxMSW, wxComboBox
+        // derives from wxChoice, so this also covers editable combo boxes and
+        // MMEX's derived controls. Do not overwrite their native styling with
+        // DarkMode_Explorer. Preserve legacy handling for all other cases.
         if (s_nativeAppearanceEnabled && wxSystemSettings::GetAppearance().IsDark()
-            && typeid(*object) == typeid(wxListBox))
+            && (typeid(*object) == typeid(wxListBox) || dynamic_cast<wxChoice*>(object)))
             return;
 #endif
         BOOL enabled = TRUE;
