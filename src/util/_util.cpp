@@ -50,6 +50,7 @@
 #include "mmPath.h"
 #include "mmImage.h"
 #include "mmColorButton.h"
+#include "mmComboBox.h"
 #include "_simple.h"
 
 #include "model/CurrencyHistoryModel.h"
@@ -100,6 +101,14 @@ void mmThemeAutoColour([[maybe_unused]] wxWindow* object, [[maybe_unused]] bool 
     // it using the theme's generic button or panel palette.
     if (dynamic_cast<mmColorSwatchButton*>(object))
         return;
+
+    // Opted-in controls use their validated, per-instance palette. Do not
+    // install the legacy shared edit subclass or recolour them as panels.
+    if (auto* combo = dynamic_cast<mmComboBoxPalette*>(object);
+        combo && combo->UsesComboPalette()) {
+        combo->ApplyComboPalette(*object);
+        return;
+    }
 
     bool darkMode = mmPlatform::isDarkMode();
     size_t type = typeid(*object).hash_code();
@@ -173,6 +182,11 @@ namespace
 void setNativeAppearanceEnabled(bool enabled)
 {
     s_nativeAppearanceEnabled = enabled;
+}
+
+bool isNativeDarkAppearanceEnabled()
+{
+    return s_nativeAppearanceEnabled && wxSystemSettings::GetAppearance().IsDark();
 }
 #endif
 

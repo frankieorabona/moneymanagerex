@@ -688,6 +688,39 @@ void mmImage::closeTheme()
             mmImage::programIconBundles[i][j].reset();
 }
 
+// Separate opt-in: native dark support does not imply custom combo rendering.
+bool mmImage::customComboRenderingEnabled()
+{
+    const auto* value = Pointer("/theme/customComboRendering").Get(metaData_doc);
+    return value && value->IsBool() && value->GetBool();
+}
+
+// Custom rendering must not infer an explicit palette from system fallbacks.
+wxColour mmImage::explicitThemeColour(int ref)
+{
+    const auto metadata = metaDataTrans();
+    const auto it = metadata.find(ref);
+    if (it == metadata.end())
+        return wxColour();
+    wxString location = std::get<0>(it->second);
+    if (darkFound && darkMode && !location.StartsWith("/theme"))
+        location.Prepend("/dark");
+    const auto* value = Pointer(location.utf8_str().data()).Get(metaData_doc);
+    if (!value || !value->IsString() || value->GetStringLength() != 7)
+        return wxColour();
+    const wxString colour = wxString::FromUTF8(value->GetString());
+    // Require solid RGB and reject malformed values before using native APIs.
+    if (colour.Length() != 7 || colour[0] != '#')
+        return wxColour();
+    for (size_t i = 1; i < colour.Length(); ++i)
+        if (!wxString("0123456789abcdefABCDEF").Contains(colour.Mid(i, 1)))
+            return wxColour();
+    unsigned long rgb = 0;
+    if (!colour.Mid(1).ToULong(&rgb, 16))
+        return wxColour();
+    return wxColour((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+}
+
 const wxString mmImage::themeMetaString(int ref)
 {
     auto i = mmImage::metaDataTrans().find(ref)->second;

@@ -31,15 +31,286 @@
 #include "manager/CategoryManager.h"
 #include "manager/PayeeManager.h"
 
+#include "mmImage.h"
+#include <cmath>
+#include <memory>
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+#include <wx/msw/wrapwin.h>
+
+namespace
+{
+COLORREF paletteRGB(const wxColour& colour)
+{
+    return RGB(colour.Red(), colour.Green(), colour.Blue());
+}
+
+wxColour paletteBlend(const wxColour& from, const wxColour& to, int percent)
+{
+    const auto mix = [percent](int a, int b) {
+        return (a * (100 - percent) + b * percent) / 100;
+    };
+    return wxColour(mix(from.Red(), to.Red()), mix(from.Green(), to.Green()),
+        mix(from.Blue(), to.Blue()));
+}
+
+double paletteLuminance(const wxColour& colour)
+{
+    const auto channel = [](unsigned char c) {
+        const double n = c / 255.0;
+        return n <= 0.04045 ? n / 12.92 : std::pow((n + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * channel(colour.Red()) + 0.7152 * channel(colour.Green())
+        + 0.0722 * channel(colour.Blue());
+}
+
+bool paletteHasContrast(const wxColour& text, const wxColour& bg)
+{
+    const double a = paletteLuminance(text);
+    const double b = paletteLuminance(bg);
+    return ((a > b ? a : b) + 0.05) / ((a > b ? b : a) + 0.05) >= 4.5;
+}
+
+void paletteFill(HDC dc, const RECT& rect, const wxColour& colour)
+{
+    ::SetDCBrushColor(dc, paletteRGB(colour));
+    ::FillRect(dc, &rect, reinterpret_cast<HBRUSH>(::GetStockObject(DC_BRUSH)));
+}
+}
+#endif
+
+mmComboBoxPalette::mmComboBoxPalette([[maybe_unused]] bool requested)
+{
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    if (!requested || !isNativeDarkAppearanceEnabled()
+        || !mmImage::customComboRenderingEnabled())
+        return;
+
+    HIGHCONTRASTW contrast = {};
+    contrast.cbSize = sizeof(contrast);
+    if (!::SystemParametersInfoW(SPI_GETHIGHCONTRAST, sizeof(contrast), &contrast, 0)
+        || (contrast.dwFlags & HCF_HIGHCONTRASTON))
+        return;
+
+    m_field = mmImage::explicitThemeColour(mmImage::COLOR_TEXTCONTROL);
+    m_text = mmImage::explicitThemeColour(mmImage::COLOR_TEXTCONTROL_FONT);
+    m_popup = mmImage::explicitThemeColour(mmImage::COLOR_LISTPANEL);
+    m_selected = mmImage::explicitThemeColour(mmImage::COLOR_LISTTOTAL);
+    m_button = mmImage::explicitThemeColour(mmImage::COLOR_BUTTON);
+    m_border = mmImage::explicitThemeColour(mmImage::COLOR_LISTBORDER);
+
+    if (!m_field.IsOk() || !m_text.IsOk() || !m_popup.IsOk()
+        || !m_selected.IsOk() || !m_button.IsOk() || !m_border.IsOk())
+        return;
+
+    if (!paletteHasContrast(m_text, m_field) || !paletteHasContrast(m_text, m_popup)
+        || !paletteHasContrast(m_text, m_selected) || !paletteHasContrast(m_text, m_button))
+        return;
+
+    m_disabled = paletteBlend(m_field, m_popup, 50);
+    m_disabledText = paletteBlend(m_text, m_disabled, 35);
+    m_enabled = true;
+#endif
+}
+
+void mmComboBoxPalette::ApplyComboPalette(wxWindow& control) const
+{
+    if (!m_enabled)
+        return;
+    control.SetBackgroundColour(m_field);
+    control.SetForegroundColour(m_text);
+    control.Refresh();
+}
+
+wxChoice* mmCreatePaletteChoice(wxWindow* parent, wxWindowID id)
+{
+    // Do not change the class or creation path of legacy choices.
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    auto choice = std::make_unique<mmPaletteCombo<wxChoice>>(true);
+    if (choice->UsesComboPalette()
+        && choice->Create(parent, id, wxDefaultPosition, wxDefaultSize, 0, nullptr)) {
+        choice->ApplyComboPalette(*choice);
+        return choice.release();
+    }
+#endif
+    return new wxChoice(parent, id);
+}
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+WXDWORD mmComboBoxPalette::PaletteStyle(WXDWORD style) const
+{
+    // CBS_HASSTRINGS is essential: the native item strings and client data
+    // must continue to be managed by wxChoice/wxComboBox.
+    return m_enabled ? style | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS : style;
+}
+
+bool mmComboBoxPalette::MeasurePaletteItem(wxChoice& control, WXMEASUREITEMSTRUCT* item) const
+{
+    auto* measure = reinterpret_cast<MEASUREITEMSTRUCT*>(item);
+    const wxWindow* window = control.GetHandle() ? &control : control.GetParent();
+    if (!window || !measure)
+        return false;
+    measure->itemHeight = window->GetCharHeight() + window->FromDIP(2);
+    return true;
+}
+
+bool mmComboBoxPalette::DrawPaletteItem(wxChoice& control, WXDRAWITEMSTRUCT* item) const
+{
+    const auto* draw = reinterpret_cast<const DRAWITEMSTRUCT*>(item);
+    if (!draw || (draw->CtlType != ODT_COMBOBOX && draw->CtlType != ODT_LISTBOX) || !draw->hDC)
+        return false;
+
+    const bool field = (draw->itemState & ODS_COMBOBOXEDIT) != 0;
+    const bool disabled = !control.IsEnabled() || (draw->itemState & ODS_DISABLED);
+    const bool selected = (draw->itemState & ODS_SELECTED) != 0;
+    const wxColour& bg = disabled ? m_disabled : field ? m_field
+        : selected ? m_selected : m_popup;
+    const wxColour& fg = disabled ? m_disabledText : m_text;
+
+    const int saved = ::SaveDC(draw->hDC);
+    if (!saved)
+        return false;
+    paletteFill(draw->hDC, draw->rcItem, bg);
+    ::SetTextColor(draw->hDC, paletteRGB(fg));
+    ::SetBkMode(draw->hDC, TRANSPARENT);
+    if (const auto font = reinterpret_cast<HFONT>(
+            ::SendMessageW(control.GetHWND(), WM_GETFONT, 0, 0)))
+        ::SelectObject(draw->hDC, font);
+
+    // Empty choices can receive a draw with itemID == UINT(-1).
+    if (draw->itemID < control.GetCount()) {
+        const wxString text = control.GetString(draw->itemID);
+        RECT rect = draw->rcItem;
+        rect.left += control.FromDIP(3);
+        rect.right -= control.FromDIP(2);
+        ::DrawTextW(draw->hDC, text.wc_str(), -1, &rect,
+            DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+    }
+    if (!disabled && (draw->itemState & ODS_FOCUS)
+        && !(draw->itemState & ODS_NOFOCUSRECT))
+        ::DrawFocusRect(draw->hDC, &draw->rcItem);
+    ::RestoreDC(draw->hDC, saved);
+    return true;
+}
+
+bool mmComboBoxPalette::HandlePaletteMessage(wxChoice& control, WXUINT msg,
+    WXWPARAM wParam, WXLPARAM lParam, WXLRESULT& result) const
+{
+    // Windows can send list-box draw messages to the combo itself, rather
+    // than to the combo's parent. Handle only its own popup list.
+    if (msg == WM_DRAWITEM) {
+        auto* draw = reinterpret_cast<DRAWITEMSTRUCT*>(lParam);
+        COMBOBOXINFO info = {};
+        info.cbSize = sizeof(info);
+        if (draw && draw->CtlType == ODT_LISTBOX
+            && ::GetComboBoxInfo(control.GetHWND(), &info) && draw->hwndItem == info.hwndList
+            && DrawPaletteItem(control, reinterpret_cast<WXDRAWITEMSTRUCT*>(draw))) {
+            result = TRUE;
+            return true;
+        }
+    }
+
+    if (msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORSTATIC || msg == WM_CTLCOLORLISTBOX) {
+        HDC dc = reinterpret_cast<HDC>(wParam);
+        if (!dc)
+            return false;
+        const HWND child = reinterpret_cast<HWND>(lParam);
+        const bool disabled = !control.IsEnabled() || (child && !::IsWindowEnabled(child));
+        const wxColour& bg = disabled ? m_disabled
+            : msg == WM_CTLCOLORLISTBOX ? m_popup : m_field;
+        const wxColour& fg = disabled ? m_disabledText : m_text;
+        ::SetBkColor(dc, paletteRGB(bg));
+        ::SetTextColor(dc, paletteRGB(fg));
+        ::SetDCBrushColor(dc, paletteRGB(bg));
+        // A stock brush has no per-control allocation or shared mutable
+        // brush lifetime. Its colour belongs to the supplied device context.
+        result = reinterpret_cast<WXLRESULT>(::GetStockObject(DC_BRUSH));
+        return true;
+    }
+
+    // Request a native repaint of the button when its state changes.
+    // Do not intercept or synthesize mouse/keyboard/choice events.
+    if (msg == WM_MOUSEMOVE || msg == WM_MOUSELEAVE || msg == WM_LBUTTONDOWN
+        || msg == WM_LBUTTONUP || msg == WM_ENABLE || msg == WM_SETFOCUS
+        || msg == WM_KILLFOCUS || msg == CB_SHOWDROPDOWN) {
+        COMBOBOXINFO info = {};
+        info.cbSize = sizeof(info);
+        const HWND hwnd = control.GetHWND();
+        if (hwnd && ::GetComboBoxInfo(hwnd, &info))
+            ::InvalidateRect(hwnd, &info.rcButton, FALSE);
+    }
+    return false;
+}
+
+bool mmComboBoxPalette::PaintsPaletteButton(WXUINT msg) const
+{
+    return msg == WM_PAINT || msg == WM_PRINTCLIENT;
+}
+
+void mmComboBoxPalette::PaintPaletteButton(wxChoice& control, WXUINT msg, WXWPARAM wParam) const
+{
+    const HWND hwnd = control.GetHWND();
+    COMBOBOXINFO info = {};
+    info.cbSize = sizeof(info);
+    if (!hwnd || !::GetComboBoxInfo(hwnd, &info))
+        return;
+
+    RECT rect = info.rcButton;
+    // Leave the native focus/border frame surrounding the control intact.
+    ::InflateRect(&rect, -1, -1);
+    if (::IsRectEmpty(&rect))
+        return;
+
+    const bool enabled = control.IsEnabled();
+    POINT cursor = {};
+    const bool hot = enabled && ::GetCursorPos(&cursor) && ::ScreenToClient(hwnd, &cursor)
+        && ::PtInRect(&info.rcButton, cursor);
+    const bool dropped = enabled && ::SendMessageW(hwnd, CB_GETDROPPEDSTATE, 0, 0);
+    const wxColour& bg = !enabled ? m_disabled : (hot || dropped) ? m_selected : m_button;
+    const wxColour& fg = enabled ? m_text : m_disabledText;
+
+    HDC dc = msg == WM_PRINTCLIENT ? reinterpret_cast<HDC>(wParam) : ::GetDC(hwnd);
+    if (!dc)
+        return;
+    const int saved = ::SaveDC(dc);
+    if (saved) {
+        paletteFill(dc, rect, bg);
+        RECT line = rect;
+        line.right = line.left + 1;
+        paletteFill(dc, line, m_border);
+
+        const int x = (rect.left + rect.right) / 2;
+        const int y = (rect.top + rect.bottom) / 2;
+        const int half = wxMin(control.FromDIP(4), static_cast<int>((rect.right - rect.left - 2) / 2));
+        if (half > 1) {
+            HPEN pen = ::CreatePen(PS_SOLID, wxMax(1, control.FromDIP(1)), paletteRGB(fg));
+            if (pen) {
+                HGDIOBJ oldPen = ::SelectObject(dc, pen);
+                ::MoveToEx(dc, x - half, y - half / 2, nullptr);
+                ::LineTo(dc, x, y + half / 2);
+                ::LineTo(dc, x + half, y - half / 2);
+                ::SelectObject(dc, oldPen);
+                ::DeleteObject(pen);
+            }
+        }
+        ::RestoreDC(dc, saved);
+    }
+    if (msg != WM_PRINTCLIENT)
+        ::ReleaseDC(hwnd, dc);
+}
+#endif
+
 mmComboBox::mmComboBox(
     wxWindow* parent_win,
     wxWindowID win_id,
     wxSize size,
-    long style
+    long style,
+    bool paletteRendering
 ) :
-    wxComboBox(parent_win, win_id, "", wxDefaultPosition, size, 0, nullptr, style),
+    mmPaletteCombo<wxComboBox>(paletteRendering),
     m_is_initialized(false)
 {
+    Create(parent_win, win_id, "", wxDefaultPosition, size, 0, nullptr, style);
     Bind(wxEVT_CHAR_HOOK,           &mmComboBox::onCharHook, this);
     Bind(wxEVT_SET_FOCUS,           &mmComboBox::onSetFocus, this);
     Bind(wxEVT_KILL_FOCUS,          &mmComboBox::onKillFocus, this);
@@ -253,9 +524,10 @@ mmComboBoxAccount::mmComboBoxAccount(
     wxWindowID win_id,
     wxSize size,
     int64 account_id,
-    bool only_open
+    bool only_open,
+    bool paletteRendering
 ) :
-    mmComboBox(parent_win, win_id, size),
+    mmComboBox(parent_win, win_id, size, 0, paletteRendering),
     m_account_id(account_id),
     m_only_open(only_open)
 {
@@ -285,9 +557,10 @@ mmComboBoxCategory::mmComboBoxCategory(
     wxSize size,
     int64 cat_id,
     bool only_active,
-    bool fillComboBox
+    bool fillComboBox,
+    bool paletteRendering
 ) :
-    mmComboBox(parent_win, win_id, size, wxTE_PROCESS_ENTER),
+    mmComboBox(parent_win, win_id, size, wxTE_PROCESS_ENTER, paletteRendering),
     m_cat_id(cat_id),
     m_only_active(only_active)
 {
@@ -369,9 +642,10 @@ mmComboBoxPayee::mmComboBoxPayee(
     wxWindowID win_id,
     wxSize size,
     int64 payee_id,
-    bool only_active
+    bool only_active,
+    bool paletteRendering
 ) :
-    mmComboBox(parent_win, win_id, size),
+    mmComboBox(parent_win, win_id, size, 0, paletteRendering),
     m_payee_id(payee_id),
     m_only_active(only_active)
 {

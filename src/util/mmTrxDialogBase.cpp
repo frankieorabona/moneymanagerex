@@ -110,7 +110,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     // Type --------------------------------------------
     w_type_label = new wxStaticText(w_parentBox, wxID_STATIC, _t("Type"));
     w_type_label->SetFont(bold);
-    w_type_choice = new wxChoice(w_parentBox, ID_DIALOG_TRANS_TYPE);
+    w_type_choice = mmCreatePaletteChoice(w_parentBox, ID_DIALOG_TRANS_TYPE);
     w_type_choice->Bind(wxEVT_CHOICE, &mmTrxDialogBase::onTransTypeChanged, this);
 
     std::size_t account_c = AccountModel::instance().find_count();
@@ -153,7 +153,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
 
     w_account_text = new mmComboBoxAccount(w_parentBox, mmID_ACCOUNTNAME,
         wxDefaultSize,
-        m_baseData_p->m_account_id
+        m_baseData_p->m_account_id, true, true
     );
     w_account_text->Bind(wxEVT_COMBOBOX, &mmTrxDialogBase::onAccountUpdated, this);
     w_account_text->SetMinSize(w_account_text->GetSize());
@@ -176,7 +176,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     flex_sizer->Add(w_to_account_label, g_flagsH);
     w_to_account_text = new mmComboBoxAccount(w_parentBox, mmID_TOACCOUNTNAME,
         wxDefaultSize,
-        m_baseData_p->m_to_account_id_n
+        m_baseData_p->m_to_account_id_n, true, true
     );
     w_to_account_text->Bind(wxEVT_COMBOBOX, &mmTrxDialogBase::onToAccountUpdated, this);
     w_to_account_text->SetMinSize(w_to_account_text->GetSize());
@@ -191,7 +191,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     w_payee_text = new mmComboBoxPayee(w_parentBox, ID_DIALOG_PAYEE,
         wxDefaultSize,
         m_baseData_p->m_payee_id_n,
-        true
+        true, true
     );
     w_payee_text->Bind(wxEVT_TEXT, &mmTrxDialogBase::onPayeeTextChanged, this);
     w_payee_text->SetMinSize(w_payee_text->GetSize());
@@ -209,7 +209,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
         mmID_CATEGORY,
         wxDefaultSize,
         m_baseData_p->m_category_id_n,
-        true
+        true, true, true
     );
     w_cat_text->SetMinSize(w_cat_text->GetSize());
 
@@ -243,7 +243,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
 
     // Status --------------------------------------------
     w_status_label = new wxStaticText(w_parentBox, wxID_STATIC, _t("Status"));
-    w_status_choice = new wxChoice(w_parentBox, ID_DIALOG_TRANS_STATUS);
+    w_status_choice = mmCreatePaletteChoice(w_parentBox, ID_DIALOG_TRANS_STATUS);
 
     for (int i = 0; i < TrxStatus::size; ++i) {
         wxString status_name = TrxStatus(i).name();

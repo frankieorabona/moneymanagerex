@@ -41,6 +41,7 @@ void mmThemeAutoColour(wxWindow* object, bool recursive = true);
 void enableMSWDarkMode(wxWindow* object, bool darkMode);
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
 void setNativeAppearanceEnabled(bool enabled);
+bool isNativeDarkAppearanceEnabled();
 #endif
 
 // -- encoding

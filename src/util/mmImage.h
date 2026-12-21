@@ -263,6 +263,8 @@ private:
 
 public:
     static bool supportsNativeDarkMode();
+    static bool customComboRenderingEnabled();
+    static wxColour explicitThemeColour(int ref);
     static void loadTheme();
     static void closeTheme();
     static auto themeMetaString(int ref) -> const wxString;

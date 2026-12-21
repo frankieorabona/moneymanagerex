@@ -24,8 +24,9 @@
 #include <map>
 #include "base/_defs.h"
 #include "base/_types.h"
+#include "mmComboBoxPalette.h"
 
-class mmComboBox : public wxComboBox
+class mmComboBox : public mmPaletteCombo<wxComboBox>
 {
 protected:
     bool m_is_initialized;
@@ -36,7 +37,8 @@ public:
         wxWindow* parent_win,
         wxWindowID win_id = wxID_ANY,
         wxSize size = wxDefaultSize,
-        long style = 0
+        long style = 0,
+        bool paletteRendering = false
     );
 
 protected:
@@ -88,7 +90,8 @@ public:
         wxWindowID win_id = wxID_ANY,
         wxSize size = wxDefaultSize,
         int64 account_id = -1,
-        bool only_open = true
+        bool only_open = true,
+        bool paletteRendering = false
     );
 
 protected:
@@ -110,7 +113,8 @@ public:
         wxSize size = wxDefaultSize,
         int64 cat_id = -1,
         bool only_active = false,
-        bool fillComboBox = true
+        bool fillComboBox = true,
+        bool paletteRendering = false
     );
 
     int64 mmGetCategoryId() const;
@@ -138,7 +142,8 @@ public:
         wxWindowID win_id = wxID_ANY,
         wxSize size = wxDefaultSize,
         int64 payee_id = -1,
-        bool only_active = false
+        bool only_active = false,
+        bool paletteRendering = false
     );
 
 protected:
