@@ -146,6 +146,9 @@ public:
     void Clear();
     bool IsEmpty() const;
     bool Enable(bool enable = true) override;
+    void EnableInputPalette();
+    bool UsesInputPalette() const { return m_palette.UsesComboPalette(); }
+    void ApplyInputPalette();
 
 protected:
     void OnTextChanged(wxKeyEvent& event);
@@ -162,6 +165,8 @@ protected:
 private:
     void init();
     void createDropButton(wxSize btnSize);
+    void ApplyPopupPalette();
+    mmComboBoxPalette m_palette{false, true};
     wxStyledTextCtrl* textCtrl_ = nullptr;
     wxBitmapButton* btn_dropdown_ = nullptr;
     wxString autocomplete_string_;

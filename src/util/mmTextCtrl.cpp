@@ -23,6 +23,73 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include <wx/richtooltip.h>
 #include <LuaGlue/LuaGlue.h>
 
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+#include <wx/msw/wrapwin.h>
+#endif
+
+
+void mmPaletteTextCtrl::EnableInputPalette()
+{
+    m_palette = mmComboBoxPalette(true, true);
+    ApplyInputPalette();
+}
+
+void mmPaletteTextCtrl::ApplyInputPalette()
+{
+    if (!UsesInputPalette())
+        return;
+    SetBackgroundColour(m_palette.Field(IsEnabled()));
+    SetForegroundColour(m_palette.Text(IsEnabled()));
+    Refresh();
+}
+
+bool mmPaletteTextCtrl::Enable(bool enable)
+{
+    const bool changed = wxTextCtrl::Enable(enable);
+    if (changed && UsesInputPalette())
+        ApplyInputPalette();
+    return changed;
+}
+
+wxTextCtrl* mmCreatePaletteText(wxWindow* parent, wxWindowID id,
+    const wxString& value, const wxPoint& pos, const wxSize& size, long style)
+{
+    if (mmComboBoxPalette(true, true).UsesComboPalette()) {
+        auto* text = new mmPaletteTextCtrl(parent, id, value, pos, size, style);
+        text->EnableInputPalette();
+        return text;
+    }
+    return new wxTextCtrl(parent, id, value, pos, size, style);
+}
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+WXHBRUSH mmPaletteTextCtrl::MSWControlColor(WXHDC hDC, WXHWND hWnd)
+{
+    if (!UsesInputPalette() || !hDC)
+        return wxTextCtrl::MSWControlColor(hDC, hWnd);
+    // wxTextCtrl normally requests system colours for disabled single-line
+    // controls. Supply the instance palette without a global brush or hook.
+    HDC dc = reinterpret_cast<HDC>(hDC);
+    const auto& bg = m_palette.Field(IsEnabled());
+    const auto& fg = m_palette.Text(IsEnabled());
+    const COLORREF background = RGB(bg.Red(), bg.Green(), bg.Blue());
+    ::SetBkColor(dc, background);
+    ::SetTextColor(dc, RGB(fg.Red(), fg.Green(), fg.Blue()));
+    ::SetDCBrushColor(dc, background);
+    return reinterpret_cast<WXHBRUSH>(::GetStockObject(DC_BRUSH));
+}
+
+WXLRESULT mmPaletteTextCtrl::MSWWindowProc(WXUINT msg, WXWPARAM wParam, WXLPARAM lParam)
+{
+    const bool frame = UsesInputPalette() && (msg == WM_NCPAINT || msg == WM_PAINT);
+    if (UsesInputPalette())
+        m_palette.RequestPaletteFrame(*this, msg);
+    const auto result = wxTextCtrl::MSWWindowProc(msg, wParam, lParam);
+    if (frame)
+        m_palette.PaintPaletteFrame(*this, false);
+    return result;
+}
+#endif
 
 mmTextCtrl::mmTextCtrl(
     wxWindow *parent,
@@ -34,7 +101,7 @@ mmTextCtrl::mmTextCtrl(
     const CurrencyData* currency,
     const wxString &name
 ) :
-    wxTextCtrl(parent, id, value, pos, size, style, wxDefaultValidator, name),
+    mmPaletteTextCtrl(parent, id, value, pos, size, style, wxDefaultValidator, name),
     m_currency(currency),
     m_prevTabCtrl(nullptr),
     m_decChar(' ')

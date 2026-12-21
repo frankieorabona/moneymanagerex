@@ -28,6 +28,9 @@
 #include <wx/graphics.h>
 #include <wx/renderer.h>
 #include <wx/richtooltip.h>
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0) && wxUSE_OWNER_DRAWN
+#include <wx/ownerdrw.h>
+#endif
 
 #include "base/_constants.h"
 #include "base/mmPlatform.h"
@@ -446,6 +449,57 @@ mmTagTextCtrl::mmTagTextCtrl(
     mmThemeAutoColour(this);
 }
 
+void mmTagTextCtrl::EnableInputPalette()
+{
+    m_palette = mmComboBoxPalette(true, true);
+    ApplyInputPalette();
+    ApplyPopupPalette();
+}
+
+void mmTagTextCtrl::ApplyPopupPalette()
+{
+    if (!UsesInputPalette())
+        return;
+    popupWindow_->SetBackgroundColour(m_palette.Popup());
+    tagCheckListBox_->GetParent()->SetBackgroundColour(m_palette.Popup());
+    tagCheckListBox_->SetBackgroundColour(m_palette.Popup());
+    tagCheckListBox_->SetForegroundColour(m_palette.Text());
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0) && wxUSE_OWNER_DRAWN
+    // wxCheckListBox's owner-drawn items have independent normal colours.
+    // Keep its native selection, checkbox rendering and accessibility.
+    for (unsigned int i = 0; i < tagCheckListBox_->GetCount(); ++i) {
+        if (auto* item = tagCheckListBox_->GetItem(i)) {
+            item->SetBackgroundColour(m_palette.Popup());
+            item->SetTextColour(m_palette.Text());
+        }
+    }
+#endif
+    tagCheckListBox_->Refresh();
+}
+
+void mmTagTextCtrl::ApplyInputPalette()
+{
+    if (!UsesInputPalette())
+        return;
+    bgColorEnabled_ = m_palette.Field();
+    bgColorDisabled_ = m_palette.Field(false);
+    const bool enabled = IsEnabled();
+    const auto& bg = m_palette.Field(enabled);
+    const auto& fg = m_palette.Text(enabled);
+    SetBackgroundColour(bg);
+    textCtrl_->SetBackgroundColour(bg);
+    textCtrl_->StyleSetBackground(wxSTC_STYLE_DEFAULT, bg);
+    textCtrl_->StyleSetForeground(wxSTC_STYLE_DEFAULT, fg);
+    textCtrl_->StyleSetBackground(0, bg);
+    textCtrl_->StyleSetForeground(0, fg);
+    textCtrl_->SetCaretForeground(fg);
+    // Style 1 denotes validated tags. Do not change its semantic colours.
+    btn_dropdown_->SetBackgroundColour(enabled ? m_palette.Button() : bg);
+    textCtrl_->Refresh();
+    btn_dropdown_->Refresh();
+    Refresh();
+}
+
 void mmTagTextCtrl::createDropButton(wxSize btnSize)
 {
 #ifdef __WXMSW__
@@ -597,6 +651,10 @@ void mmTagTextCtrl::createDropButton(wxSize btnSize)
 
 void mmTagTextCtrl::OnMouseCaptureChange(wxMouseEvent& event)
 {
+    if (UsesInputPalette()) {
+        Refresh(false);
+        btn_dropdown_->Refresh(false);
+    }
     textCtrl_->Refresh(false);
     event.Skip();
 }
@@ -739,6 +797,7 @@ void mmTagTextCtrl::init()
     }
 
     tagCheckListBox_->Fit();
+    ApplyPopupPalette();
 }
 
 void mmTagTextCtrl::OnTextChanged(wxKeyEvent& event)
@@ -839,6 +898,8 @@ bool mmTagTextCtrl::Enable(bool enable)
         btn_dropdown_->SetBitmap(dropArrowInactive_);
     }
 
+    if (UsesInputPalette())
+        ApplyInputPalette();
     return true;
 }
 
@@ -863,6 +924,19 @@ void mmTagTextCtrl::OnPaint(wxPaintEvent& event)
         }
 
         position = wordEnd + 1;
+    }
+
+    if (UsesInputPalette()) {
+        wxPaintDC dc(this);
+        const bool focused = textCtrl_->HasFocus() || btn_dropdown_->HasFocus()
+            || popupWindow_->IsShown();
+        const bool hot = GetClientRect().Contains(ScreenToClient(wxGetMousePosition()));
+        borderColor_ = m_palette.FrameColour(IsEnabled(), focused, hot);
+        dc.SetPen(wxPen(borderColor_));
+        dc.SetBrush(*wxTRANSPARENT_BRUSH);
+        dc.DrawRectangle(GetClientRect());
+        btn_dropdown_->Refresh(false);
+        return;
     }
 
 #ifndef __WXMAC__
@@ -920,6 +994,30 @@ void mmTagTextCtrl::OnPaintButton(wxPaintEvent& )
     wxPaintDC dc(btn_dropdown_);
 
     wxRect rect = btn_dropdown_->GetClientRect();
+
+    if (UsesInputPalette()) {
+        const bool enabled = IsEnabled();
+        const bool focused = textCtrl_->HasFocus() || btn_dropdown_->HasFocus()
+            || popupWindow_->IsShown();
+        const bool hot = GetClientRect().Contains(ScreenToClient(wxGetMousePosition()));
+        const bool buttonHot = rect.Contains(btn_dropdown_->ScreenToClient(wxGetMousePosition()));
+        const wxColour frame = m_palette.FrameColour(enabled, focused, hot);
+        const wxColour& bg = !enabled ? m_palette.Field(false)
+            : buttonHot || popupWindow_->IsShown() ? m_palette.Selected() : m_palette.Button();
+        dc.SetBrush(wxBrush(bg));
+        dc.SetPen(wxPen(frame));
+        dc.DrawRectangle(rect);
+        dc.SetPen(wxPen(m_palette.Text(enabled)));
+        const int half = wxMin(FromDIP(4), rect.width / 2 - 2);
+        if (half > 1) {
+            const int x = rect.width / 2;
+            const int y = rect.height / 2;
+            wxPoint pts[] = { {x - half, y - half / 2}, {x, y + half / 2},
+                {x + half, y - half / 2} };
+            dc.DrawLines(3, pts);
+        }
+        return;
+    }
 
     // Figure out what style the button needs
     long style = wxCONTROL_NONE;

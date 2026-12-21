@@ -346,11 +346,13 @@ void SplitDialog::createNewRow(const bool enabled)
     ncbc->SetMinSize(wxSize(250,-1));
 
     mmTextCtrl* nval = new mmTextCtrl(slider_, mmID_MAX + row, "", wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT | wxTE_PROCESS_ENTER, m_currency_n);
+    nval->EnableInputPalette();
     nval->SetPrevTabCtrl(ncbc);
     nval->Bind(wxEVT_COMMAND_TEXT_ENTER, &SplitDialog::OnTextEntered, this, mmID_MAX + row);
     nval->SetMinSize(wxSize(100,-1));
 
     mmTagTextCtrl* ntag = new mmTagTextCtrl(slider_, mmID_MAX + row);
+    ntag->EnableInputPalette();
 
     wxPanel* btnPanel = new wxPanel(slider_);
     wxBoxSizer* btnSizer = new wxBoxSizer(wxHORIZONTAL);

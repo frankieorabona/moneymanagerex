@@ -695,6 +695,13 @@ bool mmImage::customComboRenderingEnabled()
     return value && value->IsBool() && value->GetBool();
 }
 
+// Additional control painting is a separate, optional opt-in.
+bool mmImage::customControlRenderingEnabled()
+{
+    const auto* value = Pointer("/theme/customControlRendering").Get(metaData_doc);
+    return value && value->IsBool() && value->GetBool();
+}
+
 // Custom rendering must not infer an explicit palette from system fallbacks.
 wxColour mmImage::explicitThemeColour(int ref)
 {

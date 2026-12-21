@@ -79,11 +79,13 @@ void paletteFill(HDC dc, const RECT& rect, const wxColour& colour)
 }
 #endif
 
-mmComboBoxPalette::mmComboBoxPalette([[maybe_unused]] bool requested)
+mmComboBoxPalette::mmComboBoxPalette([[maybe_unused]] bool requested,
+    [[maybe_unused]] bool inputControls)
 {
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
     if (!requested || !isNativeDarkAppearanceEnabled()
-        || !mmImage::customComboRenderingEnabled())
+        || !(inputControls ? mmImage::customControlRenderingEnabled()
+                           : mmImage::customComboRenderingEnabled()))
         return;
 
     HIGHCONTRASTW contrast = {};
@@ -109,8 +111,24 @@ mmComboBoxPalette::mmComboBoxPalette([[maybe_unused]] bool requested)
 
     m_disabled = paletteBlend(m_field, m_popup, 50);
     m_disabledText = paletteBlend(m_text, m_disabled, 35);
+    m_customFrame = mmImage::customControlRenderingEnabled();
     m_enabled = true;
 #endif
+}
+
+wxColour mmComboBoxPalette::FrameColour(bool enabled, bool focused, bool hot) const
+{
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    if (!enabled)
+        return paletteBlend(m_border, m_popup, 45);
+    if (focused)
+        return paletteBlend(m_border, m_text, 65);
+    if (hot)
+        return paletteBlend(m_border, m_text, 30);
+#else
+    (void)enabled; (void)focused; (void)hot;
+#endif
+    return m_border;
 }
 
 void mmComboBoxPalette::ApplyComboPalette(wxWindow& control) const
@@ -240,6 +258,79 @@ bool mmComboBoxPalette::HandlePaletteMessage(wxChoice& control, WXUINT msg,
             ::InvalidateRect(hwnd, &info.rcButton, FALSE);
     }
     return false;
+}
+
+bool mmComboBoxPalette::PaintsPaletteFrame(WXUINT msg) const
+{
+    return msg == WM_NCPAINT || msg == WM_PAINT;
+}
+
+void mmComboBoxPalette::RequestPaletteFrame(wxWindow& control, WXUINT msg) const
+{
+    const HWND hwnd = control.GetHWND();
+    if (!hwnd)
+        return;
+
+    if (msg == WM_MOUSEMOVE || msg == WM_MOUSELEAVE) {
+        const bool hot = msg == WM_MOUSEMOVE;
+        if (hot == m_frameHot)
+            return;
+        m_frameHot = hot;
+        if (hot) {
+            TRACKMOUSEEVENT track = { sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0 };
+            ::TrackMouseEvent(&track);
+        }
+    }
+    else if (msg != WM_ENABLE && msg != WM_SETFOCUS && msg != WM_KILLFOCUS
+        && msg != CB_SHOWDROPDOWN)
+        return;
+
+    ::RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_NOCHILDREN);
+}
+
+void mmComboBoxPalette::PaintPaletteFrame(wxWindow& control, bool combo) const
+{
+    const HWND hwnd = control.GetHWND();
+    RECT window = {}, client = {};
+    if (!hwnd || !::GetWindowRect(hwnd, &window) || !::GetClientRect(hwnd, &client))
+        return;
+
+    // Limit painting to the existing non-client border for text edits. The
+    // combo's native border can also occupy the outer pixel of its client area.
+    POINT clientOrigin = { client.left, client.top };
+    if (!::ClientToScreen(hwnd, &clientOrigin))
+        return;
+    const int width = window.right - window.left;
+    const int height = window.bottom - window.top;
+    const int borderX = clientOrigin.x - window.left;
+    const int borderY = clientOrigin.y - window.top;
+    const int desired = wxMax(1, control.FromDIP(2));
+    const int thickness = combo ? wxMin(desired, wxMax(1, wxMin(borderX, borderY)))
+                                : wxMin(desired, wxMin(borderX, borderY));
+    if (thickness <= 0 || width <= thickness * 2 || height <= thickness * 2)
+        return;
+
+    POINT cursor = {};
+    const bool hot = ::GetCursorPos(&cursor) && ::PtInRect(&window, cursor);
+    const HWND focus = ::GetFocus();
+    const bool focused = focus == hwnd || (focus && ::IsChild(hwnd, focus));
+    const wxColour colour = FrameColour(control.IsEnabled(), focused, hot);
+    HDC dc = ::GetWindowDC(hwnd);
+    if (!dc)
+        return;
+    const int saved = ::SaveDC(dc);
+    if (saved) {
+        const RECT top = { 0, 0, width, thickness };
+        const RECT bottom = { 0, height - thickness, width, height };
+        const RECT left = { 0, thickness, thickness, height - thickness };
+        const RECT right = { width - thickness, thickness, width, height - thickness };
+        paletteFill(dc, top, colour);
+        paletteFill(dc, bottom, colour);
+        paletteFill(dc, left, colour);
+        paletteFill(dc, right, colour);
+        ::RestoreDC(dc, saved);
+    }
+    ::ReleaseDC(hwnd, dc);
 }
 
 bool mmComboBoxPalette::PaintsPaletteButton(WXUINT msg) const

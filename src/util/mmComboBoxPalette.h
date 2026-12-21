@@ -10,11 +10,22 @@
 class mmComboBoxPalette
 {
 public:
-    explicit mmComboBoxPalette(bool requested);
+    explicit mmComboBoxPalette(bool requested, bool inputControls = false);
     virtual ~mmComboBoxPalette() = default;
 
     bool UsesComboPalette() const { return m_enabled; }
     void ApplyComboPalette(wxWindow& control) const;
+    const wxColour& Field(bool enabled = true) const { return enabled ? m_field : m_disabled; }
+    const wxColour& Text(bool enabled = true) const { return enabled ? m_text : m_disabledText; }
+    const wxColour& Popup() const { return m_popup; }
+    const wxColour& Selected() const { return m_selected; }
+    const wxColour& Button() const { return m_button; }
+    wxColour FrameColour(bool enabled, bool focused, bool hot) const;
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    bool UsesPaletteFrame() const { return m_enabled && m_customFrame; }
+    void PaintPaletteFrame(wxWindow& control, bool combo) const;
+    void RequestPaletteFrame(wxWindow& control, WXUINT msg) const;
+#endif
 
 protected:
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
@@ -24,11 +35,14 @@ protected:
     bool HandlePaletteMessage(wxChoice& control, WXUINT msg, WXWPARAM wParam,
         WXLPARAM lParam, WXLRESULT& result) const;
     bool PaintsPaletteButton(WXUINT msg) const;
+    bool PaintsPaletteFrame(WXUINT msg) const;
     void PaintPaletteButton(wxChoice& control, WXUINT msg, WXWPARAM wParam) const;
 #endif
 
 private:
     bool m_enabled = false;
+    bool m_customFrame = false;
+    mutable bool m_frameHot = false;
     wxColour m_field, m_text, m_popup, m_selected, m_button, m_border,
         m_disabled, m_disabledText;
 };
@@ -72,9 +86,14 @@ protected:
         // Only paint after native paint messages; other messages can dispatch
         // application events that destroy the control.
         const bool paint = UsesComboPalette() && PaintsPaletteButton(msg);
+        const bool frame = UsesPaletteFrame() && (PaintsPaletteFrame(msg));
+        if (UsesPaletteFrame())
+            RequestPaletteFrame(*this, msg);
         result = Control::MSWWindowProc(msg, wParam, lParam);
         if (paint)
             PaintPaletteButton(*this, msg, wParam);
+        if (frame)
+            PaintPaletteFrame(*this, true);
         return result;
     }
 #endif

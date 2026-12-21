@@ -20,10 +20,36 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #pragma once
 
 #include <wx/textctrl.h>
+#include "mmComboBoxPalette.h"
 #include "model/CurrencyModel.h"
 #include "model/AccountModel.h"
 
-class mmTextCtrl : public wxTextCtrl
+// Keep native editing, validation, focus, selection and text events. The
+// extra rendering is activated only by transaction-dialog call sites.
+class mmPaletteTextCtrl : public wxTextCtrl
+{
+public:
+    using wxTextCtrl::wxTextCtrl;
+    void EnableInputPalette();
+    bool UsesInputPalette() const { return m_palette.UsesComboPalette(); }
+    void ApplyInputPalette();
+    bool Enable(bool enable = true) override;
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    WXHBRUSH MSWControlColor(WXHDC hDC, WXHWND hWnd) override;
+protected:
+    WXLRESULT MSWWindowProc(WXUINT msg, WXWPARAM wParam, WXLPARAM lParam) override;
+#endif
+
+private:
+    mmComboBoxPalette m_palette{false, true};
+};
+
+wxTextCtrl* mmCreatePaletteText(wxWindow* parent, wxWindowID id,
+    const wxString& value = wxEmptyString, const wxPoint& pos = wxDefaultPosition,
+    const wxSize& size = wxDefaultSize, long style = 0);
+
+class mmTextCtrl : public mmPaletteTextCtrl
 {
 public:
     using wxTextCtrl::SetValue;

@@ -110,6 +110,17 @@ void mmThemeAutoColour([[maybe_unused]] wxWindow* object, [[maybe_unused]] bool 
         return;
     }
 
+    if (auto* text = dynamic_cast<mmPaletteTextCtrl*>(object);
+        text && text->UsesInputPalette()) {
+        text->ApplyInputPalette();
+        return;
+    }
+    if (auto* tags = dynamic_cast<mmTagTextCtrl*>(object);
+        tags && tags->UsesInputPalette()) {
+        tags->ApplyInputPalette();
+        return;
+    }
+
     bool darkMode = mmPlatform::isDarkMode();
     size_t type = typeid(*object).hash_code();
     wxString bg, fg;

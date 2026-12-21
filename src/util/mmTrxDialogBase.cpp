@@ -234,6 +234,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     // Tags  ---------------------------------------------
     w_tag_label = new wxStaticText(w_parentBox, wxID_STATIC, _t("Tags"));
     w_tag_text = new mmTagTextCtrl(w_parentBox, ID_DIALOG_TRANS_TAGS, false);
+    w_tag_text->EnableInputPalette();
     w_tag_text->SetCanFocus(false);  // prevents mmTagTextCtrl from interfering with dialog tab mechanism
 
     flex_sizer->Add(w_tag_label, g_flagsH);
@@ -260,7 +261,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
 
     // Number ---------------------------------------------
     w_number_label = new wxStaticText(w_parentBox, wxID_STATIC, _t("Number"));
-    w_number_text = new wxTextCtrl(w_parentBox, ID_DIALOG_TRANS_TEXTNUMBER);
+    w_number_text = mmCreatePaletteText(w_parentBox, ID_DIALOG_TRANS_TEXTNUMBER);
 
     w_auto_btn = new wxBitmapButton(
         w_parentBox,
@@ -313,7 +314,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
 
 
     // Notes ---------------------------------------------
-    w_notes_text = new wxTextCtrl(w_parentBox,
+    w_notes_text = mmCreatePaletteText(w_parentBox,
         ID_DIALOG_TRANS_TEXTNOTES,
         "",
         wxDefaultPosition, wxSize(-1, w_date_picker->GetSize().GetHeight() * 5),
@@ -929,6 +930,7 @@ void mmTrxDialogBase::addAmountControls(wxFlexGridSizer* flex_sizer)
         wxDefaultPosition, wxDefaultSize,
         wxALIGN_RIGHT | wxTE_PROCESS_ENTER
     );
+    w_amount_text->EnableInputPalette();
     w_amount_text->SetMinSize(w_amount_text->GetSize());
     w_amount_text->Bind(wxEVT_SET_FOCUS, &mmTrxDialogBase::onAmountSetFocus, this);
 
@@ -938,6 +940,7 @@ void mmTrxDialogBase::addAmountControls(wxFlexGridSizer* flex_sizer)
         wxDefaultPosition, wxDefaultSize,
         wxALIGN_RIGHT | wxTE_PROCESS_ENTER
     );
+    w_to_amount_text->EnableInputPalette();
     w_to_amount_text->SetMinSize(w_to_amount_text->GetSize());
     w_to_amount_text->Bind(wxEVT_SET_FOCUS, &mmTrxDialogBase::onAmountSetFocus, this);
 
