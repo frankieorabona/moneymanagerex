@@ -38,8 +38,8 @@ void mmPaletteTextCtrl::ApplyInputPalette()
 {
     if (!UsesInputPalette())
         return;
-    SetBackgroundColour(m_palette.Field(IsEnabled()));
-    SetForegroundColour(m_palette.Text(IsEnabled()));
+    SetBackgroundColour(m_palette.PaletteFieldColour(IsEnabled()));
+    SetForegroundColour(m_palette.PaletteTextColour(IsEnabled()));
     Refresh();
 }
 
@@ -70,8 +70,8 @@ WXHBRUSH mmPaletteTextCtrl::MSWControlColor(WXHDC hDC, WXHWND hWnd)
     // wxTextCtrl normally requests system colours for disabled single-line
     // controls. Supply the instance palette without a global brush or hook.
     HDC dc = reinterpret_cast<HDC>(hDC);
-    const auto& bg = m_palette.Field(IsEnabled());
-    const auto& fg = m_palette.Text(IsEnabled());
+    const auto& bg = m_palette.PaletteFieldColour(IsEnabled());
+    const auto& fg = m_palette.PaletteTextColour(IsEnabled());
     const COLORREF background = RGB(bg.Red(), bg.Green(), bg.Blue());
     ::SetBkColor(dc, background);
     ::SetTextColor(dc, RGB(fg.Red(), fg.Green(), fg.Blue()));

@@ -460,17 +460,17 @@ void mmTagTextCtrl::ApplyPopupPalette()
 {
     if (!UsesInputPalette())
         return;
-    popupWindow_->SetBackgroundColour(m_palette.Popup());
-    tagCheckListBox_->GetParent()->SetBackgroundColour(m_palette.Popup());
-    tagCheckListBox_->SetBackgroundColour(m_palette.Popup());
-    tagCheckListBox_->SetForegroundColour(m_palette.Text());
+    popupWindow_->SetBackgroundColour(m_palette.PalettePopupColour());
+    tagCheckListBox_->GetParent()->SetBackgroundColour(m_palette.PalettePopupColour());
+    tagCheckListBox_->SetBackgroundColour(m_palette.PalettePopupColour());
+    tagCheckListBox_->SetForegroundColour(m_palette.PaletteTextColour());
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0) && wxUSE_OWNER_DRAWN
     // wxCheckListBox's owner-drawn items have independent normal colours.
     // Keep its native selection, checkbox rendering and accessibility.
     for (unsigned int i = 0; i < tagCheckListBox_->GetCount(); ++i) {
         if (auto* item = tagCheckListBox_->GetItem(i)) {
-            item->SetBackgroundColour(m_palette.Popup());
-            item->SetTextColour(m_palette.Text());
+            item->SetBackgroundColour(m_palette.PalettePopupColour());
+            item->SetTextColour(m_palette.PaletteTextColour());
         }
     }
 #endif
@@ -481,11 +481,11 @@ void mmTagTextCtrl::ApplyInputPalette()
 {
     if (!UsesInputPalette())
         return;
-    bgColorEnabled_ = m_palette.Field();
-    bgColorDisabled_ = m_palette.Field(false);
+    bgColorEnabled_ = m_palette.PaletteFieldColour();
+    bgColorDisabled_ = m_palette.PaletteFieldColour(false);
     const bool enabled = IsEnabled();
-    const auto& bg = m_palette.Field(enabled);
-    const auto& fg = m_palette.Text(enabled);
+    const auto& bg = m_palette.PaletteFieldColour(enabled);
+    const auto& fg = m_palette.PaletteTextColour(enabled);
     SetBackgroundColour(bg);
     textCtrl_->SetBackgroundColour(bg);
     textCtrl_->StyleSetBackground(wxSTC_STYLE_DEFAULT, bg);
@@ -494,7 +494,7 @@ void mmTagTextCtrl::ApplyInputPalette()
     textCtrl_->StyleSetForeground(0, fg);
     textCtrl_->SetCaretForeground(fg);
     // Style 1 denotes validated tags. Do not change its semantic colours.
-    btn_dropdown_->SetBackgroundColour(enabled ? m_palette.Button() : bg);
+    btn_dropdown_->SetBackgroundColour(enabled ? m_palette.PaletteButtonColour() : bg);
     textCtrl_->Refresh();
     btn_dropdown_->Refresh();
     Refresh();
@@ -1002,12 +1002,12 @@ void mmTagTextCtrl::OnPaintButton(wxPaintEvent& )
         const bool hot = GetClientRect().Contains(ScreenToClient(wxGetMousePosition()));
         const bool buttonHot = rect.Contains(btn_dropdown_->ScreenToClient(wxGetMousePosition()));
         const wxColour frame = m_palette.FrameColour(enabled, focused, hot);
-        const wxColour& bg = !enabled ? m_palette.Field(false)
-            : buttonHot || popupWindow_->IsShown() ? m_palette.Selected() : m_palette.Button();
+        const wxColour& bg = !enabled ? m_palette.PaletteFieldColour(false)
+            : buttonHot || popupWindow_->IsShown() ? m_palette.PaletteSelectionColour() : m_palette.PaletteButtonColour();
         dc.SetBrush(wxBrush(bg));
         dc.SetPen(wxPen(frame));
         dc.DrawRectangle(rect);
-        dc.SetPen(wxPen(m_palette.Text(enabled)));
+        dc.SetPen(wxPen(m_palette.PaletteTextColour(enabled)));
         const int half = wxMin(FromDIP(4), rect.width / 2 - 2);
         if (half > 1) {
             const int x = rect.width / 2;

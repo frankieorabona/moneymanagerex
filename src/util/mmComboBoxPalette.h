@@ -15,11 +15,11 @@ public:
 
     bool UsesComboPalette() const { return m_enabled; }
     void ApplyComboPalette(wxWindow& control) const;
-    const wxColour& Field(bool enabled = true) const { return enabled ? m_field : m_disabled; }
-    const wxColour& Text(bool enabled = true) const { return enabled ? m_text : m_disabledText; }
-    const wxColour& Popup() const { return m_popup; }
-    const wxColour& Selected() const { return m_selected; }
-    const wxColour& Button() const { return m_button; }
+    const wxColour& PaletteFieldColour(bool enabled = true) const { return enabled ? m_field : m_disabled; }
+    const wxColour& PaletteTextColour(bool enabled = true) const { return enabled ? m_text : m_disabledText; }
+    const wxColour& PalettePopupColour() const { return m_popup; }
+    const wxColour& PaletteSelectionColour() const { return m_selected; }
+    const wxColour& PaletteButtonColour() const { return m_button; }
     wxColour FrameColour(bool enabled, bool focused, bool hot) const;
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
     bool UsesPaletteFrame() const { return m_enabled && m_customFrame; }
