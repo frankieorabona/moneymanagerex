@@ -21,11 +21,11 @@ class mmActionPalette
 {
 public:
     virtual ~mmActionPalette() = default;
-    bool UsesActionPalette() const { return m_palette.UsesComboPalette(); }
+    bool UsesActionPalette() const { return m_actionControlPalette.UsesComboPalette(); }
     virtual void ApplyActionPalette() = 0;
 
 protected:
-    mmComboBoxPalette m_palette{true, false, true};
+    mmComboBoxPalette m_actionControlPalette{true, false, true};
 };
 
 template<class Control>
@@ -34,8 +34,8 @@ class mmPaletteActionButton : public Control, public mmActionPalette
 public:
     void ApplyActionPalette() override
     {
-        this->SetBackgroundColour(m_palette.PaletteButtonColour());
-        this->SetForegroundColour(m_palette.PaletteTextColour());
+        this->SetBackgroundColour(m_actionControlPalette.PaletteButtonColour());
+        this->SetForegroundColour(m_actionControlPalette.PaletteTextColour());
         this->MakeOwnerDrawn();
         this->Refresh();
     }
@@ -54,7 +54,7 @@ protected:
         POINT cursor{};
         const bool hot = (d->itemState & (ODS_HOTLIGHT | ODS_SELECTED)) != 0
             || (::GetCursorPos(&cursor) && ::WindowFromPoint(cursor) == this->GetHWND());
-        const wxColour colour = m_palette.FrameColour(enabled, focused, hot);
+        const wxColour colour = m_actionControlPalette.FrameColour(enabled, focused, hot);
         if (HBRUSH brush = ::CreateSolidBrush(RGB(colour.Red(), colour.Green(), colour.Blue()))) {
             ::FrameRect(d->hDC, &d->rcItem, brush);
             ::DeleteObject(brush);
@@ -68,8 +68,8 @@ class mmPaletteCheckBox : public wxCheckBox, public mmActionPalette
 public:
     void ApplyActionPalette() override
     {
-        SetBackgroundColour(m_palette.PalettePopupColour());
-        SetForegroundColour(m_palette.PaletteTextColour());
+        SetBackgroundColour(m_actionControlPalette.PalettePopupColour());
+        SetForegroundColour(m_actionControlPalette.PaletteTextColour());
         Refresh();
     }
 
@@ -85,12 +85,12 @@ protected:
         const bool hot = (flags & (wxCONTROL_CURRENT | wxCONTROL_PRESSED)) != 0;
         const wxPen oldPen = dc.GetPen();
         const wxBrush oldBrush = dc.GetBrush();
-        dc.SetPen(wxPen(m_palette.FrameColour(enabled, HasFocus(), hot)));
-        dc.SetBrush(wxBrush(enabled && selected ? m_palette.PaletteSelectionColour()
-                                               : m_palette.PaletteFieldColour(enabled)));
+        dc.SetPen(wxPen(m_actionControlPalette.FrameColour(enabled, HasFocus(), hot)));
+        dc.SetBrush(wxBrush(enabled && selected ? m_actionControlPalette.PaletteSelectionColour()
+                                               : m_actionControlPalette.PaletteFieldColour(enabled)));
         dc.DrawRectangle(rect);
         if (selected) {
-            dc.SetPen(wxPen(m_palette.PaletteTextColour(enabled), wxMax(1, FromDIP(2))));
+            dc.SetPen(wxPen(m_actionControlPalette.PaletteTextColour(enabled), wxMax(1, FromDIP(2))));
             const int x = rect.x, y = rect.y, w = rect.width, h = rect.height;
             if (flags & wxCONTROL_UNDETERMINED) {
                 dc.DrawLine(x + w / 4, y + h / 2, x + 3 * w / 4, y + h / 2);
@@ -149,7 +149,7 @@ private:
         const wxSize size = GetClientSize();
         const wxPoint mouse = ScreenToClient(wxGetMousePosition());
         const bool enabled = IsEnabled();
-        dc.SetBackground(wxBrush(m_palette.PalettePopupColour()));
+        dc.SetBackground(wxBrush(m_actionControlPalette.PalettePopupColour()));
         dc.Clear();
         for (int i = 0; i < 2; ++i) {
             const int top = i * size.y / 2;
@@ -159,11 +159,11 @@ private:
             const bool hot = enabled && rect.Contains(mouse);
             const bool pressed = hot && (::GetCapture() == GetHWND())
                 && (::GetKeyState(VK_LBUTTON) & 0x8000);
-            dc.SetPen(wxPen(m_palette.FrameColour(enabled, false, hot)));
-            dc.SetBrush(wxBrush(!enabled ? m_palette.PaletteFieldColour(false)
-                : pressed ? m_palette.PaletteFieldColour() : hot ? m_palette.PaletteSelectionColour() : m_palette.PaletteButtonColour()));
+            dc.SetPen(wxPen(m_actionControlPalette.FrameColour(enabled, false, hot)));
+            dc.SetBrush(wxBrush(!enabled ? m_actionControlPalette.PaletteFieldColour(false)
+                : pressed ? m_actionControlPalette.PaletteFieldColour() : hot ? m_actionControlPalette.PaletteSelectionColour() : m_actionControlPalette.PaletteButtonColour()));
             dc.DrawRectangle(rect);
-            const wxColour fg = m_palette.PaletteTextColour(enabled);
+            const wxColour fg = m_actionControlPalette.PaletteTextColour(enabled);
             dc.SetPen(wxPen(fg));
             dc.SetBrush(wxBrush(fg));
             const int x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
