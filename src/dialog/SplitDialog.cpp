@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 ********************************************************/
 
 #include "base/_constants.h"
+#include "util/mmActionPalette.h"
 #include "util/mmPath.h"
 #include "util/mmImage.h"
 #include "util/_util.h"
@@ -107,8 +108,8 @@ void mmEditSplitOther::CreateControls()
     // Buttons
     wxBoxSizer* bSizer3 = new wxBoxSizer(wxHORIZONTAL);
     bSizer1->Add(bSizer3, wxSizerFlags(g_flagsV).Center());
-    wxButton* itemButtonOK = new wxButton(this, wxID_OK, _t("&Save"));
-    wxButton* itemButtonCancel = new wxButton(this, wxID_CANCEL, wxGetTranslation(g_CancelLabel));
+    wxButton* itemButtonOK = mmCreateActionControl<wxButton>(this, wxID_OK, _t("&Save"));
+    wxButton* itemButtonCancel = mmCreateActionControl<wxButton>(this, wxID_CANCEL, wxGetTranslation(g_CancelLabel));
     bSizer3->Add(itemButtonOK, g_flagsH);
     bSizer3->Add(itemButtonCancel, g_flagsH);
 
@@ -242,11 +243,11 @@ void SplitDialog::CreateControls()
         wxBoxSizer* plusAmountSizer = new wxBoxSizer(wxHORIZONTAL);
         bottomSizer->Add(plusAmountSizer, wxSizerFlags().Align(wxALIGN_LEFT).Border(wxALL, 5));
 
-        wxButton* bAdd = new wxButton(this, mmID_SPLIT, _t("&Add Split"));
+        wxButton* bAdd = mmCreateActionControl<wxButton>(this, mmID_SPLIT, _t("&Add Split"));
         plusAmountSizer->AddSpacer(mmImage::bitmapButtonSize + 10);
         plusAmountSizer->Add(bAdd);
 
-        wxButton* bRemove = new wxButton(this, mmID_REMOVE, _t("&Remove Split"));
+        wxButton* bRemove = mmCreateActionControl<wxButton>(this, mmID_REMOVE, _t("&Remove Split"));
         plusAmountSizer->AddSpacer(5);
         plusAmountSizer->Add(bRemove);
     }
@@ -276,11 +277,11 @@ void SplitDialog::CreateControls()
     buttons_sizer->Add(mainButtonSizer);
 
     if (!m_is_view_only) {
-        wxButton* itemButtonOK_ = new wxButton(buttons_panel, wxID_OK, _t("&Save"));
+        wxButton* itemButtonOK_ = mmCreateActionControl<wxButton>(buttons_panel, wxID_OK, _t("&Save"));
         bottomRowButtonSizer->Add(itemButtonOK_, g_flagsH);
     }
 
-    wxButton* itemButtonCancel = new wxButton(buttons_panel, wxID_CANCEL, m_is_view_only ? _t("&Close") : wxGetTranslation(g_CancelLabel));
+    wxButton* itemButtonCancel = mmCreateActionControl<wxButton>(buttons_panel, wxID_CANCEL, m_is_view_only ? _t("&Close") : wxGetTranslation(g_CancelLabel));
     bottomRowButtonSizer->Add(itemButtonCancel, g_flagsH);
 
     SetEvtHandlerEnabled(true);
@@ -356,7 +357,7 @@ void SplitDialog::createNewRow(const bool enabled)
 
     wxPanel* btnPanel = new wxPanel(slider_);
     wxBoxSizer* btnSizer = new wxBoxSizer(wxHORIZONTAL);
-    wxButton* nother = new wxButton(btnPanel, mmID_MAX + row, _t("Notes"));
+    wxButton* nother = mmCreateActionControl<wxButton>(btnPanel, mmID_MAX + row, _t("Notes"));
     nother->SetBitmap(mmImage::bitmapBundle(mmImage::png::UNRECONCILED,mmImage::bitmapButtonSize));
     nother->Bind(wxEVT_BUTTON, &SplitDialog::OnOtherButton, this);
     btnSizer->Add(nother);

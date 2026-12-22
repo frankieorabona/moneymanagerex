@@ -21,6 +21,7 @@
  ********************************************************/
 
 #include "TrxDialog.h"
+#include "util/mmActionPalette.h"
 
 #include "base/_defs.h"
 #include <wx/numformatter.h>
@@ -234,24 +235,24 @@ void TrxDialog::createControls()
 
     if (!m_journal_d.is_deleted()) {
         // Save Button
-        w_save_btn = new wxButton(buttons_panel, wxID_OK, _t("&Save"));
+        w_save_btn = mmCreateActionControl<wxButton>(buttons_panel, wxID_OK, _t("&Save"));
         buttons_sizer->Add(w_save_btn, wxSizerFlags(g_flagsH).Align(wxALIGN_CENTER_VERTICAL).Border(wxRIGHT, 10));
 
         // Save & New Button
         if (!is_edit()) {
             buttons_sizer->Add(
-                new wxButton(buttons_panel, ID_BTN_OK_NEW, _t("Save and &New")),
+                mmCreateActionControl<wxButton>(buttons_panel, ID_BTN_OK_NEW, _t("Save and &New")),
                 wxSizerFlags(g_flagsH).Align(wxALIGN_CENTER_VERTICAL).Border(wxRIGHT, 10)
             );
         }
     }
 
     // Cancel/Close Button
-    w_cancel_btn = new wxButton(buttons_panel, wxID_CANCEL, m_journal_d.is_deleted() ? _t("&Close") : wxGetTranslation(g_CancelLabel));
+    w_cancel_btn = mmCreateActionControl<wxButton>(buttons_panel, wxID_CANCEL, m_journal_d.is_deleted() ? _t("&Close") : wxGetTranslation(g_CancelLabel));
     buttons_sizer->Add(w_cancel_btn, wxSizerFlags(g_flagsH).Align(wxALIGN_CENTER_VERTICAL).Border(wxRIGHT, 10));
 
     // Hide button
-    wxBitmapButton* button_hide = new wxBitmapButton(buttons_panel,
+    wxBitmapButton* button_hide = mmCreateActionControl<wxBitmapButton>(buttons_panel,
         ID_DIALOG_TRANS_CUSTOMFIELDS,
         mmImage::bitmapBundle(mmImage::png::RIGHTARROW, mmImage::bitmapButtonSize)
     );
@@ -266,7 +267,7 @@ void TrxDialog::createControls()
         w_cancel_btn->SetFocus();
 
     // Settings button
-    wxBitmapButton* button_settings = new wxBitmapButton(this,
+    wxBitmapButton* button_settings = mmCreateActionControl<wxBitmapButton>(this,
         ID_DIALOG_TRANS_SETTINGS,
         mmImage::bitmapBundle(mmImage::png::OPTIONS, mmImage::bitmapButtonSize)
     );

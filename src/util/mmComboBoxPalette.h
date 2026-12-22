@@ -10,7 +10,8 @@
 class mmComboBoxPalette
 {
 public:
-    explicit mmComboBoxPalette(bool requested, bool inputControls = false);
+    explicit mmComboBoxPalette(bool requested, bool inputControls = false,
+        bool actionControls = false);
     virtual ~mmComboBoxPalette() = default;
 
     bool UsesComboPalette() const { return m_enabled; }

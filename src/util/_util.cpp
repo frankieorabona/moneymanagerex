@@ -50,6 +50,7 @@
 #include "mmPath.h"
 #include "mmImage.h"
 #include "mmColorButton.h"
+#include "mmActionPalette.h"
 #include "mmComboBox.h"
 #include "_simple.h"
 
@@ -101,6 +102,17 @@ void mmThemeAutoColour([[maybe_unused]] wxWindow* object, [[maybe_unused]] bool 
     // it using the theme's generic button or panel palette.
     if (dynamic_cast<mmColorSwatchButton*>(object))
         return;
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    if (auto* action = dynamic_cast<mmActionPalette*>(object); action && action->UsesActionPalette()) {
+        action->ApplyActionPalette();
+        return;
+    }
+#endif
+    if (auto* color = dynamic_cast<mmColorButton*>(object); color && color->UsesActionPalette()) {
+        color->SetColor(color->GetColorId());
+        return;
+    }
 
     // Opted-in controls use their validated, per-instance palette. Do not
     // install the legacy shared edit subclass or recolour them as panels.

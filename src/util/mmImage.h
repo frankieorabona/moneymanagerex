@@ -265,6 +265,7 @@ public:
     static bool supportsNativeDarkMode();
     static bool customComboRenderingEnabled();
     static bool customControlRenderingEnabled();
+    static bool customActionRenderingEnabled();
     static wxColour explicitThemeColour(int ref);
     static void loadTheme();
     static void closeTheme();

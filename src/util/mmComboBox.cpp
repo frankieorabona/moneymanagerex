@@ -80,12 +80,13 @@ void paletteFill(HDC dc, const RECT& rect, const wxColour& colour)
 #endif
 
 mmComboBoxPalette::mmComboBoxPalette([[maybe_unused]] bool requested,
-    [[maybe_unused]] bool inputControls)
+    [[maybe_unused]] bool inputControls, [[maybe_unused]] bool actionControls)
 {
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
     if (!requested || !isNativeDarkAppearanceEnabled()
-        || !(inputControls ? mmImage::customControlRenderingEnabled()
-                           : mmImage::customComboRenderingEnabled()))
+        || !(actionControls ? mmImage::customActionRenderingEnabled()
+            : inputControls ? mmImage::customControlRenderingEnabled()
+                            : mmImage::customComboRenderingEnabled()))
         return;
 
     HIGHCONTRASTW contrast = {};

@@ -41,22 +41,29 @@ mmColorButton::mmColorButton(
     wxWindow* parent_win,
     wxWindowID win_id,
     wxSize size,
-    bool noColorAllowed
+    bool noColorAllowed,
+    bool actionRendering
 ) :
     wxButton(parent_win, win_id, " ", wxDefaultPosition, size),
     m_color_id(-1),
-    m_noColorAllowed(noColorAllowed)
+    m_noColorAllowed(noColorAllowed),
+    m_actionPalette(actionRendering, false, true)
 {
 }
 
 void mmColorButton::SetColor(int color_id)
 {
     m_color_id = color_id;
-    SetBackgroundColour(mmUserColor::getId(m_color_id));
-    SetForegroundColour(m_color_id <= 0
-        ? mmUserColor::getId(m_color_id)
-        : *mmUserColor::bestFontColor(mmUserColor::getId(m_color_id))
-    );
+    if (UsesActionPalette() && m_color_id <= 0) {
+        SetBackgroundColour(m_actionPalette.PaletteButtonColour());
+        SetForegroundColour(m_actionPalette.PaletteTextColour());
+    } else {
+        SetBackgroundColour(mmUserColor::getId(m_color_id));
+        SetForegroundColour(m_color_id <= 0
+            ? mmUserColor::getId(m_color_id)
+            : *mmUserColor::bestFontColor(mmUserColor::getId(m_color_id))
+        );
+    }
     if (GetSize().GetX() > 40) {
         if (m_color_id <= 0) {
             if (m_noColorAllowed) {

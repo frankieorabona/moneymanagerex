@@ -17,6 +17,7 @@
  **************************************************************************/
 
 #include "mmTrxDialogBase.h"
+#include "mmActionPalette.h"
 
 #include "base/_constants.h"
 #include "util/_primitive.h"
@@ -94,10 +95,12 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     flex_sizer->Add(name_label, g_flagsH);
     name_label->SetFont(bold);
 
-    w_date_picker = new mmDatePicker(w_parentBox, ID_DIALOG_TRANS_BUTTONDATE);
+    w_date_picker = new mmDatePicker(w_parentBox, ID_DIALOG_TRANS_BUTTONDATE,
+        wxDateTime::Today(), wxDefaultPosition, wxDefaultSize,
+        wxDP_DROPDOWN | wxDP_SHOWCENTURY, true);
     flex_sizer->Add(w_date_picker->mmGetLayout());
 
-    w_today = new wxBitmapButton(
+    w_today = mmCreateActionControl<wxBitmapButton>(
         w_parentBox,
         ID_DIALOG_TRANS_TODAY,
         mmImage::bitmapBundle(mmImage::png::ACC_CLOCK, mmImage::bitmapButtonSize)
@@ -124,7 +127,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
         );
     }
 
-    w_advanced_cb = new wxCheckBox(w_parentBox,
+    w_advanced_cb = mmCreateActionControl<wxCheckBox>(w_parentBox,
         ID_DIALOG_TRANS_ADVANCED_CHECKBOX,
         _t("&Advanced"),
         wxDefaultPosition, wxDefaultSize, wxCHK_2STATE
@@ -158,7 +161,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     w_account_text->Bind(wxEVT_COMBOBOX, &mmTrxDialogBase::onAccountUpdated, this);
     w_account_text->SetMinSize(w_account_text->GetSize());
 
-    w_invert_btn = new wxBitmapButton(
+    w_invert_btn = mmCreateActionControl<wxBitmapButton>(
         w_parentBox,
         wxID_ANY,
         mmImage::bitmapBundle(mmImage::png::UPDATE, mmImage::bitmapButtonSize)
@@ -213,7 +216,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     );
     w_cat_text->SetMinSize(w_cat_text->GetSize());
 
-    w_split_btn = new wxBitmapButton(
+    w_split_btn = mmCreateActionControl<wxBitmapButton>(
         w_parentBox,
         mmID_CATEGORY_SPLIT,
         mmImage::bitmapBundle(mmImage::png::NEW_TRX, mmImage::bitmapButtonSize)
@@ -263,7 +266,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
     w_number_label = new wxStaticText(w_parentBox, wxID_STATIC, _t("Number"));
     w_number_text = mmCreatePaletteText(w_parentBox, ID_DIALOG_TRANS_TEXTNUMBER);
 
-    w_auto_btn = new wxBitmapButton(
+    w_auto_btn = mmCreateActionControl<wxBitmapButton>(
         w_parentBox,
         ID_DIALOG_TRANS_BUTTONTRANSNUM,
         mmImage::bitmapBundle(mmImage::png::TRXNUM, mmImage::bitmapButtonSize)
@@ -276,7 +279,7 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
 
 
     // Frequently Used Notes ---------------------------------------------
-    w_freq_notes_btn = new wxButton(
+    w_freq_notes_btn = mmCreateActionControl<wxButton>(
         w_parentBox,
         wxID_ANY,
         "",
@@ -288,11 +291,11 @@ wxSizer* mmTrxDialogBase::CreateControls(TrxBaseData* baseDataPtr)
 
     // Colors ---------------------------------------------
     w_color_label = new wxStaticText(w_parentBox, wxID_STATIC, _t("Color"));
-    w_color_btn = new mmColorButton(w_parentBox, wxID_ANY, w_auto_btn->GetSize());
+    w_color_btn = new mmColorButton(w_parentBox, wxID_ANY, w_auto_btn->GetSize(), false, true);
 
 
     // Attachments ---------------------------------------------
-    w_attachment_btn = new wxBitmapButton(w_parentBox, wxID_ANY,
+    w_attachment_btn = mmCreateActionControl<wxBitmapButton>(w_parentBox, wxID_ANY,
         mmImage::bitmapBundle(mmImage::png::CLIP, mmImage::bitmapButtonSize)
     );
     w_attachment_btn->Bind(wxEVT_BUTTON, &mmTrxDialogBase::onAttachments, this);
@@ -952,7 +955,7 @@ void mmTrxDialogBase::addAmountControls(wxFlexGridSizer* flex_sizer)
     wxStaticText* amount_label = new wxStaticText(w_parentBox, wxID_STATIC, _t("Amount"));
     amount_label->SetFont(this->GetFont().Bold());
 
-    w_calc_btn = new wxBitmapButton(
+    w_calc_btn = mmCreateActionControl<wxBitmapButton>(
         w_parentBox,
         wxID_ANY,
         mmImage::bitmapBundle(mmImage::png::CALCULATOR, mmImage::bitmapButtonSize)

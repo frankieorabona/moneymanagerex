@@ -29,6 +29,7 @@ class mmDatePicker : public wxPanel
 
 private:
     wxDateTime m_dateTime;
+    bool m_actionRendering;
 
     wxWindow*         w_parent       = nullptr;
     wxStaticText*     w_weekday_text = nullptr;
@@ -48,7 +49,8 @@ public:
         wxDateTime dateTime = wxDateTime::Today(),
         wxPoint pos = wxDefaultPosition,
         wxSize size = wxDefaultSize,
-        long style = wxDP_DROPDOWN | wxDP_SHOWCENTURY
+        long style = wxDP_DROPDOWN | wxDP_SHOWCENTURY,
+        bool actionRendering = false
     );
     ~mmDatePicker();
 

@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "mmDatePicker.h"
+#include "mmActionPalette.h"
 #include "base/_constants.h"
 #include "model/PrefModel.h"
 
@@ -31,10 +32,12 @@ mmDatePicker::mmDatePicker(
     wxDateTime dateTime,
     wxPoint pos,
     wxSize size,
-    long style
+    long style,
+    bool actionRendering
 ) :
     wxPanel(parent_win, win_id, pos, size, style),
     m_dateTime(dateTime),
+    m_actionRendering(actionRendering),
     w_parent(parent_win)
 {
     if (!m_dateTime.IsValid())
@@ -187,10 +190,11 @@ wxSpinButton* mmDatePicker::getSpinButton()
     if (w_spin_btn)
         return w_spin_btn;
 
-    w_spin_btn = new wxSpinButton(w_parent, wxID_ANY,
-        wxDefaultPosition, wxSize(-1, GetBestSize().GetHeight()),
-        wxSP_VERTICAL | wxSP_ARROW_KEYS | wxSP_WRAP
-    );
+    const wxSize size(-1, GetBestSize().GetHeight());
+    const long style = wxSP_VERTICAL | wxSP_ARROW_KEYS | wxSP_WRAP;
+    w_spin_btn = m_actionRendering
+        ? mmCreateActionControl<wxSpinButton>(w_parent, wxID_ANY, wxDefaultPosition, size, style)
+        : new wxSpinButton(w_parent, wxID_ANY, wxDefaultPosition, size, style);
     w_spin_btn->Bind(wxEVT_SPIN, &mmDatePicker::onDateSpin, this);
     w_spin_btn->SetRange(-32768, 32768);
     w_spin_btn->SetCanFocus(false);  // Remove from tab sequence

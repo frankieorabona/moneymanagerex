@@ -702,6 +702,12 @@ bool mmImage::customControlRenderingEnabled()
     return value && value->IsBool() && value->GetBool();
 }
 
+bool mmImage::customActionRenderingEnabled()
+{
+    const auto* value = Pointer("/theme/customActionRendering").Get(metaData_doc);
+    return value && value->IsBool() && value->GetBool();
+}
+
 // Custom rendering must not infer an explicit palette from system fallbacks.
 wxColour mmImage::explicitThemeColour(int ref)
 {

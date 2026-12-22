@@ -22,6 +22,7 @@
 #pragma once
 
 #include "base/_defs.h"
+#include "mmComboBoxPalette.h"
 
 // A button that represents an actual user colour, not theme decoration.
 // Keep the selected value independently of the native widget's paint state.
@@ -44,16 +45,19 @@ class mmColorButton : public wxButton
 private:
     int m_color_id;
     bool m_noColorAllowed;
+    mmComboBoxPalette m_actionPalette;
 
 public:
     int  GetColorId() const { return m_color_id; }
+    bool UsesActionPalette() const { return m_actionPalette.UsesComboPalette(); }
 
 public:
     mmColorButton(
         wxWindow* parent_win,
         wxWindowID win_id,
         wxSize size = wxDefaultSize,
-        bool noColorAllowed = false
+        bool noColorAllowed = false,
+        bool actionRendering = false
     );
 
 public:
