@@ -16,6 +16,8 @@
 #include <wx/msw/wrapwin.h>
 #include <wx/dcbuffer.h>
 #include <wx/renderer.h>
+#include <wx/msw/dc.h>
+#include <wx/toplevel.h>
 
 class mmActionPalette
 {
@@ -27,6 +29,115 @@ public:
 protected:
     mmComboBoxPalette m_actionControlPalette{true, false, true};
 };
+
+// This renderer is intentionally limited to the simple, explicitly selected
+// transaction buttons. The HWND, events, text, accessibility, DPI sizing,
+// accelerator handling and bitmap bundles still belong to wxAnyButton.
+inline bool mmDrawTransactionActionButton(wxAnyButton& button,
+    const mmComboBoxPalette& palette, WXDRAWITEMSTRUCT* item)
+{
+    if (!palette.UsesComboPalette() || !item || button.HasFlag(wxBORDER_NONE)
+        || button.GetLayoutDirection() == wxLayout_RightToLeft
+        || (button.GetWindowStyleFlag() & (wxBU_LEFT | wxBU_RIGHT | wxBU_TOP | wxBU_BOTTOM)))
+        return false;
+
+    const auto* d = reinterpret_cast<const DRAWITEMSTRUCT*>(item);
+    const int width = d->rcItem.right - d->rcItem.left;
+    const int height = d->rcItem.bottom - d->rcItem.top;
+    if (!d->hDC || width < button.FromDIP(12) || height < button.FromDIP(12))
+        return false;
+
+    const wxString label = button.HasFlag(wxBU_NOTEXT) ? wxString() : button.GetLabel();
+    if (label.Find('\n') != wxNOT_FOUND || label.Find('\r') != wxNOT_FOUND)
+        return false;
+
+    const bool enabled = button.IsEnabled() && !(d->itemState & ODS_DISABLED);
+    const bool pushed = enabled && ((d->itemState & ODS_SELECTED)
+        || (::SendMessageW(button.GetHWND(), BM_GETSTATE, 0, 0) & BST_PUSHED));
+    POINT cursor{};
+    const bool hot = enabled && ((d->itemState & ODS_HOTLIGHT)
+        || (::GetCursorPos(&cursor) && ::WindowFromPoint(cursor) == button.GetHWND()));
+    const bool focus = enabled && (d->itemState & ODS_FOCUS)
+        && !(d->itemState & ODS_NOFOCUSRECT);
+    const auto* top = dynamic_cast<wxTopLevelWindow*>(wxGetTopLevelParent(&button));
+    const bool isDefault = enabled && ((d->itemState & ODS_DEFAULT)
+        || (top && top->GetDefaultItem() == &button));
+
+    wxBitmap bitmap = !enabled ? button.GetBitmapDisabled()
+        : pushed ? button.GetBitmapPressed()
+        : hot ? button.GetBitmapCurrent()
+        : focus ? button.GetBitmapFocus() : button.GetBitmap();
+    if (!bitmap.IsOk())
+        bitmap = button.GetBitmap();
+
+    // Preserve native margins and the existing left-aligned bitmap position
+    // of the Notes buttons. All other scoped bitmap buttons have no label.
+    wxRect content(d->rcItem.left, d->rcItem.top, width, height);
+    content.Deflate(button.FromDIP(label.empty() ? 1 : 3),
+        button.FromDIP(label.empty() ? 1 : 2));
+    wxPoint bitmapPos;
+    if (bitmap.IsOk()) {
+        const int bw = bitmap.GetWidth(), bh = bitmap.GetHeight();
+        if (bw > content.width || bh > content.height)
+            return false;
+        bitmapPos = wxPoint(content.x + (content.width - bw) / 2,
+            content.y + (content.height - bh) / 2);
+        if (!label.empty()) {
+            const int margin = wxMax(0, button.GetBitmapMargins().x);
+            bitmapPos.x = content.x + margin;
+            const int occupied = bw + 2 * margin;
+            if (content.width <= occupied)
+                return false;
+            content.x += occupied;
+            content.width -= occupied;
+        }
+    }
+
+    const wxColour background = !enabled ? palette.PaletteFieldColour(false)
+        : pushed ? palette.PaletteFieldColour()
+        : hot ? palette.PaletteSelectionColour() : palette.PaletteButtonColour();
+    wxColour frame = palette.FrameColour(enabled, focus || isDefault, hot || pushed);
+    // Keep an ordinary border visible against the button fill without the
+    // glaring native gray. Use the existing theme colors, not fixed RGB.
+    if (enabled && !focus && !isDefault && !hot && !pushed) {
+        const wxColour fg = palette.PaletteTextColour();
+        frame = wxColour((85 * frame.Red() + 15 * fg.Red()) / 100,
+            (85 * frame.Green() + 15 * fg.Green()) / 100,
+            (85 * frame.Blue() + 15 * fg.Blue()) / 100);
+    }
+
+    const int dcState = ::SaveDC(d->hDC);
+    if (!dcState)
+        return false;
+    {
+        wxDCTemp dc((WXHDC)d->hDC);
+        dc.SetPen(*wxTRANSPARENT_PEN);
+        dc.SetBrush(wxBrush(palette.PalettePopupColour()));
+        dc.DrawRectangle(d->rcItem.left, d->rcItem.top, width, height);
+        dc.SetPen(wxPen(frame, wxMax(1, button.FromDIP(focus ? 2 : 1))));
+        dc.SetBrush(wxBrush(background));
+        dc.DrawRoundedRectangle(d->rcItem.left, d->rcItem.top, width, height,
+            button.FromDIP(3));
+
+        if (bitmap.IsOk())
+            dc.DrawBitmap(bitmap, bitmapPos, true);
+        if (!label.empty()) {
+            dc.SetFont(button.GetFont());
+            const wxColour fg = palette.PaletteTextColour(enabled);
+            ::SetTextColor(d->hDC, RGB(fg.Red(), fg.Green(), fg.Blue()));
+            ::SetBkMode(d->hDC, TRANSPARENT);
+            RECT rect{content.x, content.y, content.x + content.width,
+                content.y + content.height};
+            UINT flags = DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS;
+            if (d->itemState & ODS_NOACCEL)
+                flags |= DT_HIDEPREFIX;
+            ::DrawTextW(d->hDC, label.wc_str(), static_cast<int>(label.length()),
+                &rect, flags);
+        }
+    }
+    ::RestoreDC(d->hDC, dcState);
+    return true;
+}
 
 template<class Control>
 class mmPaletteActionButton : public Control, public mmActionPalette
@@ -43,23 +154,15 @@ public:
 protected:
     bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override
     {
-        // Leave the native wxWidgets content renderer in charge of text,
-        // accelerator cues, disabled bitmaps, layout, and keyboard focus.
-        const bool drawn = Control::MSWOnDraw(item);
-        if (!drawn || !UsesActionPalette() || this->HasFlag(wxBORDER_NONE))
-            return drawn;
-        const auto* d = reinterpret_cast<const DRAWITEMSTRUCT*>(item);
-        const bool enabled = this->IsEnabled() && !(d->itemState & ODS_DISABLED);
-        const bool focused = (d->itemState & (ODS_FOCUS | ODS_DEFAULT)) != 0;
-        POINT cursor{};
-        const bool hot = (d->itemState & (ODS_HOTLIGHT | ODS_SELECTED)) != 0
-            || (::GetCursorPos(&cursor) && ::WindowFromPoint(cursor) == this->GetHWND());
-        const wxColour colour = m_actionControlPalette.FrameColour(enabled, focused, hot);
-        if (HBRUSH brush = ::CreateSolidBrush(RGB(colour.Red(), colour.Green(), colour.Blue()))) {
-            ::FrameRect(d->hDC, &d->rcItem, brush);
-            ::DeleteObject(brush);
-        }
-        return drawn;
+#if wxUSE_MARKUP
+        if (this->m_markupText)
+            return Control::MSWOnDraw(item);
+#endif
+        // Draw the background, frame and simple contents in one pass. Never
+        // stack our frame over the native border. Fall back for unusual styles.
+        if (mmDrawTransactionActionButton(*this, m_actionControlPalette, item))
+            return true;
+        return Control::MSWOnDraw(item);
     }
 };
 

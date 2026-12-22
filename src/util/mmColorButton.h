@@ -62,6 +62,9 @@ public:
 
 public:
     void SetColor(int color_id);
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override;
+#endif
 
 private:
     void onMenuSelected(wxCommandEvent& event);

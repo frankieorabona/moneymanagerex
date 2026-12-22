@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "mmColorButton.h"
+#include "mmActionPalette.h"
 
 #include "base/mmUserColor.h"
 #include "mmImage.h"
@@ -78,6 +79,17 @@ void mmColorButton::SetColor(int color_id)
         }
     }
 }
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+bool mmColorButton::MSWOnDraw(WXDRAWITEMSTRUCT* item)
+{
+    // Do not reinterpret a user-selected colour as decoration.
+    if (UsesActionPalette() && m_color_id <= 0
+        && mmDrawTransactionActionButton(*this, m_actionPalette, item))
+        return true;
+    return wxButton::MSWOnDraw(item);
+}
+#endif
 
 void mmColorButton::onMenuSelected(wxCommandEvent& event)
 {

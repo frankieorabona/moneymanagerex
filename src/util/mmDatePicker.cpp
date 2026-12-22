@@ -24,6 +24,52 @@
 #include "base/_constants.h"
 #include "model/PrefModel.h"
 
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+#include <commctrl.h>
+#include <uxtheme.h>
+
+namespace
+{
+class mmPaletteCalendarDate : public wxDatePickerCtrl
+{
+public:
+    bool UsesCalendarPalette() const { return m_calendarControlPalette.UsesComboPalette(); }
+
+    bool MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM* result) override
+    {
+        const auto* notification = reinterpret_cast<const NMHDR*>(lParam);
+        if (UsesCalendarPalette() && notification && notification->code == DTN_DROPDOWN) {
+            // The common control creates a new month calendar for each
+            // opening. Apply colours only to that child, not the date field.
+            const HWND calendar = reinterpret_cast<HWND>(
+                ::SendMessageW(GetHWND(), DTM_GETMONTHCAL, 0, 0));
+            if (calendar && ::IsWindow(calendar)
+                && SUCCEEDED(::SetWindowTheme(calendar, L"", L""))
+                && ::IsWindow(calendar)) {
+                const auto setColour = [calendar](int part, const wxColour& colour) {
+                    ::SendMessageW(calendar, MCM_SETCOLOR, part,
+                        RGB(colour.Red(), colour.Green(), colour.Blue()));
+                };
+                setColour(MCSC_BACKGROUND, m_calendarControlPalette.PalettePopupColour());
+                setColour(MCSC_MONTHBK, m_calendarControlPalette.PaletteFieldColour());
+                setColour(MCSC_TEXT, m_calendarControlPalette.PaletteTextColour());
+                setColour(MCSC_TITLEBK, m_calendarControlPalette.PaletteSelectionColour());
+                setColour(MCSC_TITLETEXT, m_calendarControlPalette.PaletteTextColour());
+                // Adjacent-month dates remain selectable: keep them legible.
+                setColour(MCSC_TRAILINGTEXT, m_calendarControlPalette.PaletteTextColour());
+                ::InvalidateRect(calendar, nullptr, TRUE);
+            }
+        }
+        // Never consume or synthesise native date notifications.
+        return wxDatePickerCtrl::MSWOnNotify(idCtrl, lParam, result);
+    }
+
+private:
+    mmComboBoxPalette m_calendarControlPalette{true, false, true};
+};
+}
+#endif
+
 // -- constructor
 
 mmDatePicker::mmDatePicker(
@@ -45,11 +91,19 @@ mmDatePicker::mmDatePicker(
 
     wxBoxSizer* sizer = new wxBoxSizer(wxHORIZONTAL);
     SetSizer(sizer);
-    w_date_picker = new wxDatePickerCtrl(this, win_id,
-        dateTime,
-        wxDefaultPosition, wxDefaultSize,
-        style
-    );
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    if (m_actionRendering && (style & wxDP_DROPDOWN)) {
+        auto picker = std::make_unique<mmPaletteCalendarDate>();
+        if (picker->UsesCalendarPalette()
+            && picker->Create(this, win_id, dateTime, wxDefaultPosition, wxDefaultSize, style)) {
+            w_date_picker = picker.release();
+        }
+    }
+#endif
+    if (!w_date_picker) {
+        w_date_picker = new wxDatePickerCtrl(this, win_id,
+            dateTime, wxDefaultPosition, wxDefaultSize, style);
+    }
     w_date_picker->SetRange(wxDateTime(), mmDate::max().dateTime());
     setValue(m_dateTime);
     w_date_picker->Bind(wxEVT_DATE_CHANGED, &mmDatePicker::onDateChanged, this);
