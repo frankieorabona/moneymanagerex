@@ -18,6 +18,7 @@ Copyright (C) 2016, 2020 - 2022 Nikolay Akimov
  ********************************************************/
 
 #include "base/_defs.h"
+#include "util/mmMenuPalette.h"
 #include <wx/dataview.h>
 #include <wx/mimetype.h>
 
@@ -273,7 +274,7 @@ void FieldManager::OnItemRightClick(wxDataViewEvent& event)
 
     const FieldData *field_n = FieldModel::instance().get_idN_data_n(m_field_id);
 
-    wxMenu* mainMenu = new wxMenu;
+    wxMenu* mainMenu = new mmPaletteMenu;
     if (field_n)
         mainMenu->SetTitle(field_n->m_description);
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_NEW_FIELD, _t("&Add ")));

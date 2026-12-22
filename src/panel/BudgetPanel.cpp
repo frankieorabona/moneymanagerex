@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "BudgetPanel.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_constants.h"
 #include "util/mmImage.h"
@@ -139,7 +140,7 @@ void BudgetPanel::refreshList()
 
 void BudgetPanel::onMouseLeftDown(wxCommandEvent& event)
 {
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(MENU_VIEW_ALLBUDGETENTRIES, wxGetTranslation(BudgetPanel::VIEW_ALL));
     menu.Append(MENU_VIEW_PLANNEDBUDGETENTRIES, wxGetTranslation(BudgetPanel::VIEW_PLANNED));
     menu.Append(MENU_VIEW_NONZEROBUDGETENTRIES, wxGetTranslation(BudgetPanel::VIEW_NON_ZERO));

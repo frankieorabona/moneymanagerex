@@ -23,6 +23,7 @@
  ********************************************************/
 
 #include "mmFrame.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_defs.h"
 #include <stack>
@@ -1661,14 +1662,14 @@ void mmFrame::OnPopupDeleteAccount(wxCommandEvent& /*event*/)
 
 void mmFrame::AppendImportMenu(wxMenu& menu)
 {
-    wxMenu* importFrom(new wxMenu);
+    wxMenu* importFrom(new mmPaletteMenu);
     menu.AppendSubMenu(importFrom, _t("&Import from"));
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTUNIVCSV, _tu("&CSV Files…"));
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTXML, _tu("&XML Files…"), _t("Import from XML file (Excel format)"));
     importFrom->AppendSeparator();
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTQIF, _tu("&QIF Files…"));
 
-    wxMenu* exportTo(new wxMenu);
+    wxMenu* exportTo(new mmPaletteMenu);
     menu.AppendSubMenu(exportTo, _t("&Export as"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2CSV, _tu("&CSV File…"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2XML, _tu("&XML File…"));
@@ -1688,7 +1689,7 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
     selectedItemData_ = iData;
     int itemType = iData->getType();
     wxCommandEvent e;
-    wxMenu menu;
+    mmPaletteMenu menu;
 
     switch (itemType) {
     case mmTreeItemData::HOME_PAGE:
@@ -1781,7 +1782,7 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
         AppendImportMenu(menu);
 
         menu.AppendSeparator();
-        wxMenu* viewAccounts(new wxMenu);
+        wxMenu* viewAccounts(new mmPaletteMenu);
         viewAccounts->AppendRadioItem(
             MENU_TREEPOPUP_ACCOUNT_VIEWALL,
             _t("&All")
@@ -1810,7 +1811,7 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
 
 void mmFrame::showEmptyTreePopupMenu(const wxPoint& pt)
 {
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(MENU_TREEPOPUP_EXPAND_ALL, _tu("&Expand All"));
     menu.Append(MENU_TREEPOPUP_COLLAPSE_ALL, _tu("&Collapse All"));
     menu.AppendSeparator();
@@ -1855,7 +1856,7 @@ void mmFrame::OnViewAccountsTemporaryChange(wxCommandEvent& e)
 
 void mmFrame::createMenu()
 {
-    wxMenu* menu_file = new wxMenu;
+    wxMenu* menu_file = new mmPaletteMenu;
 
     wxMenuItem* menuItemNew = new wxMenuItem(menu_file, MENU_NEW, _tu("&New Database…"), _t("New Database"));
     wxMenuItem* menuItemOpen = new wxMenuItem(menu_file, MENU_OPEN, _tu("&Open Database…") + "\tCtrl-O", _t("Open Database"));
@@ -1865,13 +1866,13 @@ void mmFrame::createMenu()
     menu_file->Append(menuItemSaveAs);
     menu_file->AppendSeparator();
 
-    m_menuRecentFiles = new wxMenu;
+    m_menuRecentFiles = new mmPaletteMenu;
     menu_file->Append(MENU_RECENT_FILES, _t("&Recent Files"), m_menuRecentFiles);
     wxMenuItem* menuClearRecentFiles = new wxMenuItem(menu_file, MENU_RECENT_FILES_CLEAR, _t("&Clear Recent Files"));
     menu_file->Append(menuClearRecentFiles);
     menu_file->AppendSeparator();
 
-    wxMenu* importMenu = new wxMenu;
+    wxMenu* importMenu = new mmPaletteMenu;
     menu_file->Append(MENU_IMPORT, _t("&Import from"), importMenu);
     importMenu->Append(MENU_IMPORT_UNIVCSV, _tu("&CSV File…"), _t("Import from CSV file"));
     importMenu->Append(MENU_IMPORT_XML, _tu("&XML File…"), _t("Import from XML file (Excel format)"));
@@ -1882,7 +1883,7 @@ void mmFrame::createMenu()
     importMenu->AppendSeparator();
     importMenu->Append(MENU_IMPORT_WEBAPP, _tu("&WebApp…"), _t("Import from the WebApp"));
 
-    wxMenu* exportMenu = new wxMenu;
+    wxMenu* exportMenu = new mmPaletteMenu;
     menu_file->Append(MENU_EXPORT, _t("&Export as"), exportMenu);
     exportMenu->Append(MENU_EXPORT_CSV, _tu("&CSV File…"), _t("Export as CSV file"));
     exportMenu->Append(MENU_EXPORT_XML, _tu("&XML File…"), _t("Export as XML file"));
@@ -1906,7 +1907,7 @@ void mmFrame::createMenu()
     menu_file->Append(menuItemQuit);
 
     // Create the required menu items
-    wxMenu* menuView = new wxMenu;
+    wxMenu* menuView = new mmPaletteMenu;
     wxMenuItem* menuItemToolbar = new wxMenuItem(
         menuView,
         MENU_VIEW_TOOLBAR,
@@ -2020,7 +2021,7 @@ void mmFrame::createMenu()
         _t("User Interface &Language"),
         _t("Change user interface language")
     );
-    wxMenu* menuLang = new wxMenu;
+    wxMenu* menuLang = new mmPaletteMenu;
     for (auto const& lang : g_translations()) {
         int            lang_id    = std::get<0>(lang);
         const wxString lang_label = std::get<1>(lang);
@@ -2034,7 +2035,7 @@ void mmFrame::createMenu()
     menuItemLanguage->SetSubMenu(menuLang);
     menuView->Append(menuItemLanguage);
 
-    wxMenu* menuAccounts = new wxMenu;
+    wxMenu* menuAccounts = new mmPaletteMenu;
 
     wxMenuItem* menuItemAcctList = new wxMenuItem(
         menuAccounts,
@@ -2079,7 +2080,7 @@ void mmFrame::createMenu()
     menuAccounts->Append(menuItemAcctDelete);
 
     // Tools Menu
-    wxMenu* menuTools = new wxMenu;
+    wxMenu* menuTools = new mmPaletteMenu;
 
     wxMenuItem* menuItemRates = new wxMenuItem(menuTools
         , MENU_RATES, _t("Do&wnload Rates"), _t("Download Currency and Stock Rates"));
@@ -2115,7 +2116,7 @@ void mmFrame::createMenu()
     wxMenuItem* menuItemRelocation = new wxMenuItem(menuTools
         , MENU_RELOCATION, _t("&Merge")
         , _t("Merge categories, payees, and tags"));
-    wxMenu* menuRelocation = new wxMenu;
+    wxMenu* menuRelocation = new mmPaletteMenu;
     menuRelocation->Append(menuItemPayeeRelocation);
     menuRelocation->Append(menuItemCategoryRelocation);
     menuRelocation->Append(menuItemTagRelocation);
@@ -2173,7 +2174,7 @@ void mmFrame::createMenu()
 
     menuTools->AppendSeparator();
 
-    wxMenu* menuDatabase = new wxMenu;
+    wxMenu* menuDatabase = new mmPaletteMenu;
     wxMenuItem* menuItemConvertDB = new wxMenuItem(menuTools, MENU_CONVERT_ENC_DB
         , _tu("&Decrypt Encrypted Database…")
         , _t("Convert encrypted database to unencrypted database"));
@@ -2199,7 +2200,7 @@ void mmFrame::createMenu()
     menuItemChangeEncryptPassword->Enable(false);
 
     // Help Menu
-    wxMenu* menuHelp = new wxMenu;
+    wxMenu* menuHelp = new mmPaletteMenu;
 
     wxMenuItem* menuItemHelp = new wxMenuItem(menuTools, wxID_HELP,
         _t("&Help") + "\tF1", _t("Show Help"));
@@ -2248,7 +2249,7 @@ void mmFrame::createMenu()
         , _t("&Community")
         , _t("Stay in touch with MMEX community"));
 
-    wxMenu* menuCommunity = new wxMenu;
+    wxMenu* menuCommunity = new mmPaletteMenu;
     menuCommunity->Append(menuItemWebsite);
     menuCommunity->Append(menuItemGitHub);
     menuCommunity->Append(menuItemCrowdin);

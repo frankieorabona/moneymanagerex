@@ -21,6 +21,7 @@
  ********************************************************/
 
 #include "_ListBase.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/mmUserColor.h"
 #include "util/mmImage.h"
@@ -551,9 +552,9 @@ void ListBase::onColRightClick(wxListEvent& event)
     if (!isValidColNr(m_sel_col_nr))
         return;
 
-    wxMenu menu;
+    mmPaletteMenu menu;
     // hide and show columns
-    wxMenu* menu_toggle = new wxMenu;
+    wxMenu* menu_toggle = new mmPaletteMenu;
     for (int col_vo = 0; col_vo < getColNrSize(); col_vo++) {
         int col_nr = getColNr_Vo(col_vo);
         int col_id = getColId_Nr(col_nr);
@@ -575,7 +576,7 @@ void ListBase::onColRightClick(wxListEvent& event)
 
     // move columns
     if (m_col_id_nr.size() > 0) {
-        wxMenu* menu_show = new wxMenu;
+        wxMenu* menu_show = new mmPaletteMenu;
         bool found = false;
         for (int col_vo = 0; col_vo < getColNrSize(); col_vo++) {
             int col_nr = getColNr_Vo(col_vo);

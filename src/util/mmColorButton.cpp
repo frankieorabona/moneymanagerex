@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "mmColorButton.h"
+#include "mmMenuPalette.h"
 #include "mmActionPalette.h"
 
 #include "base/mmUserColor.h"
@@ -99,7 +100,7 @@ void mmColorButton::onMenuSelected(wxCommandEvent& event)
 
 void mmColorButton::onColourButton(wxCommandEvent& event)
 {
-    wxMenu mainMenu;
+    mmPaletteMenu mainMenu;
     wxMenuItem* menuItem = new wxMenuItem(
         &mainMenu, wxID_HIGHEST,
         m_noColorAllowed

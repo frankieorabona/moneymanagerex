@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "SchedList.h"
+#include "util/mmMenuPalette.h"
 #include "SchedPanel.h"
 
 #include "base/_constants.h"
@@ -186,7 +187,7 @@ void SchedList::OnItemRightClick(wxMouseEvent& event)
     }
     w_panel->updateBottomPanelData(m_select_n);
     bool item_active = (m_select_n >= 0);
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(MENU_POPUP_BD_ENTER_OCCUR, _tu("Enter next Occurrence…"));
     menu.AppendSeparator();
     menu.Append(MENU_POPUP_BD_SKIP_OCCUR, _t("Skip next Occurrence"));

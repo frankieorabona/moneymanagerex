@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "AssetPanel.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_defs.h"
 #include <wx/srchctrl.h>
@@ -401,7 +402,7 @@ void AssetPanel::enableEditDeleteButtons(bool enable)
 void AssetPanel::onMouseLeftDown (wxCommandEvent& event)
 {
     int i = 0;
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(++i, _t("All"));
 
     for (int type_id = 0; type_id < AssetType::size; ++type_id) {

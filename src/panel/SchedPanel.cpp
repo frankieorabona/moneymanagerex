@@ -19,6 +19,7 @@
  ********************************************************/
 
 #include "SchedPanel.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_constants.h"
 #include "util/mmImage.h"
@@ -504,7 +505,7 @@ void SchedPanel::onNewBDSeries(wxCommandEvent& event)
     if (SettingModel::instance().getBool("TRANSACTION_DLG_SHOW_TYPE", true))
         w_list->onNewBDSeries(event);
     else {
-        wxMenu menu;
+        mmPaletteMenu menu;
         menu.Append(SchedPanel::MENU_TREEPOPUP_WITHDRAWAL, _tu("&New Withdrawal…"));
         menu.Append(SchedPanel::MENU_TREEPOPUP_DEPOSIT,    _tu("&New Deposit…"));
         menu.Append(SchedPanel::MENU_TREEPOPUP_TRANSFER,   _tu("&New Transfer…"));

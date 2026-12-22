@@ -23,6 +23,10 @@
 
 #include "base/_defs.h"
 
+// Keep native wxDatePickerCtrl types, values and optional-none semantics.
+wxDatePickerCtrl* mmCreatePaletteDatePicker(wxWindow* parent, wxWindowID id,
+    const wxDateTime& value, const wxPoint& pos, const wxSize& size, long style);
+
 class mmDatePicker : public wxPanel
 {
 // -- state

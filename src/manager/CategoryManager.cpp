@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include <set>
+#include "util/mmMenuPalette.h"
 #include "base/_constants.h"
 #include "util/mmPath.h"
 #include "util/mmImage.h"
@@ -850,7 +851,7 @@ void CategoryManager::OnClearSettings(wxCommandEvent& /*event*/)
 
 void CategoryManager::OnItemRightClick(wxTreeEvent& event)
 {
-    wxMenu mainMenu;
+    mmPaletteMenu mainMenu;
     mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_EDIT, _tu("&Edit Category…")));
     mainMenu.AppendSeparator();
     mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_HIDE, _t("&Hide Selected Category")));

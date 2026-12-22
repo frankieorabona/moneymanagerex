@@ -19,6 +19,7 @@
  ********************************************************/
 
 #include "base/_defs.h"
+#include "util/mmMenuPalette.h"
 #include <vector>
 #include <wx/sstream.h>
 #include <wx/xml/xml.h>
@@ -564,7 +565,7 @@ void CurrencyChoiceDialog::OnItemRightClick(wxDataViewEvent& event)
     //wxCommandEvent ev(wxEVT_COMMAND_MENU_SELECTED, wxID_ANY);
     //ev.SetEventObject(this);
 
-    wxMenu* mainMenu = new wxMenu;
+    wxMenu* mainMenu = new mmPaletteMenu;
 
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_ITEM1, _t("Set as Base Currency")));
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_ITEM2, _t("Online Update Currency Rate")));

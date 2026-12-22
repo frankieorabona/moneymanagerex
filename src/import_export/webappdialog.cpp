@@ -17,6 +17,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 ********************************************************/
 
 #include "base/_defs.h"
+#include "util/mmMenuPalette.h"
 #include <wx/timer.h>
 
 #include "base/_constants.h"
@@ -402,7 +403,7 @@ void mmWebAppDialog::OnItemRightClick(wxDataViewEvent& event)
     wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED, wxID_ANY);
     evt.SetEventObject(this);
 
-    wxSharedPtr<wxMenu> mainMenu(new wxMenu);
+    wxSharedPtr<wxMenu> mainMenu(new mmPaletteMenu);
     mainMenu->Append(new wxMenuItem(mainMenu.get(), MENU_OPEN_ATTACHMENT, _t("&Open Attachment")));
     mainMenu->Append(new wxMenuItem(mainMenu.get(), MENU_IMPORT_WEBTRAN, _t("&Import")));
     mainMenu->Append(new wxMenuItem(mainMenu.get(), MENU_IMPORTOPEN_WEBTRAN, _t("Im&port and open")));

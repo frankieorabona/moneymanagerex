@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "base/_defs.h"
+#include "util/mmMenuPalette.h"
 #include <memory>
 #include <wx/thread.h>
 #include <wx/richtooltip.h>
@@ -838,10 +839,10 @@ void GeneralReportManager::OnContextMenu(wxContextMenuEvent& event)
     int64 report_id = iData ? iData->get_report_id() : -1;
     const ReportData* report_n = ReportModel::instance().get_idN_data_n(report_id);
 
-    wxMenu* samplesMenu = new wxMenu;
+    wxMenu* samplesMenu = new mmPaletteMenu;
     samplesMenu->Append(ID_NEW_SAMPLE_ASSETS, _tu("Assets…"));
 
-    wxMenu* ctxMenu = new wxMenu;
+    wxMenu* ctxMenu = new mmPaletteMenu;
     ctxMenu->Append(ID_NEW_EMPTY, _tu("New Empty Report…"));
     ctxMenu->Append(ID_DUPLICATE, _tu("Duplicate Report"));
     ctxMenu->Append(wxID_ANY, _t("New Sample Report"), samplesMenu);
@@ -1750,7 +1751,7 @@ void GeneralReportManager::OnSQLTreeRightClick(wxTreeEvent& event)
     if (!item.IsOk())
         return;
 
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(ID_SQL_COPY, _t("Copy name"));
     menu.Append(ID_SQL_COPY_ALL, _t("Copy all column names"));
     menu.Append(ID_SQL_COPY_SELECT, _t("Copy as SQL SELECT"));

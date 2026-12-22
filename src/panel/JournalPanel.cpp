@@ -20,6 +20,8 @@
  ********************************************************/
 
 #include "JournalPanel.h"
+#include "util/mmMenuPalette.h"
+#include "util/mmDatePicker.h"
 #include "JournalList.h"
 
 #include "base/_defs.h"
@@ -257,14 +259,14 @@ void JournalPanel::createControls()
 
     w_range_btn->SetMinSize(wxSize(200 + PrefModel::instance().getIconSize() * 2, -1));
 
-    w_start_date = new wxDatePickerCtrl(this, ID_START_DATE_PICKER,
+    w_start_date = mmCreatePaletteDatePicker(this, ID_START_DATE_PICKER,
         wxDefaultDateTime, wxDefaultPosition, wxDefaultSize,
         wxDP_DROPDOWN | wxDP_ALLOWNONE
     );
     w_start_date->SetRange(wxInvalidDateTime, wxDateTime::Now());
     sizerHCtrl->Add(w_start_date, g_flagsH);
 
-    w_end_date = new wxDatePickerCtrl(this, ID_END_DATE_PICKER,
+    w_end_date = mmCreatePaletteDatePicker(this, ID_END_DATE_PICKER,
         wxDefaultDateTime, wxDefaultPosition, wxDefaultSize,
         wxDP_DROPDOWN | wxDP_ALLOWNONE
     );
@@ -1384,7 +1386,7 @@ void JournalPanel::displaySplitCategories(JournalKey journal_key)
 
 void JournalPanel::onDateRangePopup(wxCommandEvent& event)
 {
-    wxMenu menu;
+    mmPaletteMenu menu;
     int i = 0;
     while (i < m_date_range_m) {
         menu.Append(ID_DATE_RANGE_MIN + i, m_date_range_a[i].getName());
@@ -1396,7 +1398,7 @@ void JournalPanel::onDateRangePopup(wxCommandEvent& event)
         menu.AppendSeparator();
     }
     if (i < static_cast<int>(m_date_range_a.size())) {
-        wxMenu* menu_more(new wxMenu);
+        wxMenu* menu_more(new mmPaletteMenu);
         menu.AppendSubMenu(menu_more, _tu("More date ranges…"));
         while (i < static_cast<int>(m_date_range_a.size())) {
             menu_more->Append(ID_DATE_RANGE_MIN + i, m_date_range_a[i].getName());
@@ -1570,7 +1572,7 @@ void JournalPanel::onButtonRightDown(wxMouseEvent& event)
 
 void JournalPanel::showTransactionSelectionPopup()
 {
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(JournalList::MENU_TREEPOPUP_WITHDRAWAL, _tu("&New Withdrawal…"));
     menu.Append(JournalList::MENU_TREEPOPUP_DEPOSIT,    _tu("&New Deposit…"));
     menu.Append(JournalList::MENU_TREEPOPUP_TRANSFER,   _tu("&New Transfer…"));

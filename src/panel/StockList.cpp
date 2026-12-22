@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "StockList.h"
+#include "util/mmMenuPalette.h"
 #include "StockPanel.h"
 
 #include "base/_constants.h"
@@ -155,7 +156,7 @@ void StockList::onMouseRightClick(wxMouseEvent& event)
 
     bool enable_menu_item = (m_select_n > -1 && w_panel->m_account_id > -1);
 
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(MENU_TREEPOPUP_NEW, _tu("&New Stock Investment…"));
     menu.AppendSeparator();
     menu.Append(MENU_TREEPOPUP_ADDTRANS, _tu("&Adjust Trade"));

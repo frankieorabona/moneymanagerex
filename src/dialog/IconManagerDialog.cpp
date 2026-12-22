@@ -17,6 +17,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 ********************************************************/
 
 #include "dialog/IconManagerDialog.h"
+#include "util/mmMenuPalette.h"
 #include "util/mmPath.h"
 #include "util/mmImage.h"
 #include "model/InfoModel.h"
@@ -634,7 +635,7 @@ void IconManagerDialog::OnRightClick(wxMouseEvent& WXUNUSED(event), const wxStri
 {
     m_selectedFile = path;
 
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(ID_CTX_RENAME, "Rename");
     menu.Append(ID_CTX_DELETE, "Delete");
 

@@ -18,6 +18,7 @@
  ********************************************************/
 
 #include "AttachmentDialog.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_defs.h"
 #include <wx/mimetype.h>
@@ -413,7 +414,7 @@ void AttachmentDialog::onItemRightClick(wxDataViewEvent& event)
         m_attachment_id
     );
 
-    wxMenu* mainMenu = new wxMenu;
+    wxMenu* mainMenu = new mmPaletteMenu;
     if (att_n)
         mainMenu->SetTitle(att_n->m_description);
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_NEW_ATTACHMENT, _t("&Add ")));

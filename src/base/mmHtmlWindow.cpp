@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "mmHtmlWindow.h"
+#include "util/mmMenuPalette.h"
 #include <wx/clipbrd.h>
 
 // mmHtmlWindow just adds a right click menu to save text to the system clipboard
@@ -40,7 +41,7 @@ mmHtmlWindow::mmHtmlWindow(
 
 void mmHtmlWindow::onMouseRightClick(wxMouseEvent& /*event*/)
 {
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(wxID_HIGHEST + 1, _t("Copy all text to clipboard"));
     PopupMenu(&menu);
 }

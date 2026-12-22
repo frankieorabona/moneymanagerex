@@ -41,6 +41,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 #include "util/mmNavigatorList.h"
 #include "util/_util.h"
 #include "util/_simple.h"
+#include "util/mmActionPalette.h"
 
 #include "model/_all.h"
 
@@ -584,10 +585,10 @@ void TrxFilterDialog::mmDoCreateControls()
     itemPanelSizer->AddGrowableCol(1, 1);
 
     // Account
-    w_account_cb = new wxCheckBox(itemPanel, ID_ACCOUNT_CB, _t("Account"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_account_cb = mmCreateActionControl<wxCheckBox>(itemPanel, ID_ACCOUNT_CB, _t("Account"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_account_cb, g_flagsH);
 
-    bSelectedAccounts_ = new wxButton(itemPanel, wxID_STATIC, _t("All"));
+    bSelectedAccounts_ = mmCreateActionControl<wxButton>(itemPanel, wxID_STATIC, _t("All"));
     bSelectedAccounts_->SetMinSize(wxSize(180, -1));
     bSelectedAccounts_->Connect(wxID_ANY, wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TrxFilterDialog::OnAccountsButton), nullptr, this);
     itemPanelSizer->Add(bSelectedAccounts_, g_flagsExpand);
@@ -595,10 +596,10 @@ void TrxFilterDialog::mmDoCreateControls()
 
     if (m_use_date_filter) {  // only init for legacy handling
         // Period Range
-        datesCheckBox_ = new wxCheckBox(itemPanel, ID_PERIOD_CB, _t("Period Range"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+        datesCheckBox_ = mmCreateActionControl<wxCheckBox>(itemPanel, ID_PERIOD_CB, _t("Period Range"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
         itemPanelSizer->Add(datesCheckBox_, g_flagsH);
 
-        rangeChoice_ = new wxChoice(itemPanel, ID_DATE_RANGE);
+        rangeChoice_ = mmCreatePaletteChoice(itemPanel, ID_DATE_RANGE);
         rangeChoice_->SetName("DateRanges");
         for (const auto& date_range : m_all_date_ranges)
         {
@@ -607,7 +608,7 @@ void TrxFilterDialog::mmDoCreateControls()
         itemPanelSizer->Add(rangeChoice_, g_flagsExpand);
 
         // Date Range
-        w_range_cb = new wxCheckBox(itemPanel, ID_DATE_RANGE_CB, _t("Date Range"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+        w_range_cb = mmCreateActionControl<wxCheckBox>(itemPanel, ID_DATE_RANGE_CB, _t("Date Range"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
         itemPanelSizer->Add(w_range_cb, g_flagsH);
 
         w_start_date = new mmDatePicker(itemPanel, wxID_FIRST, wxDefaultDateTime, wxDefaultPosition, wxDefaultSize, wxDP_DROPDOWN);
@@ -621,42 +622,43 @@ void TrxFilterDialog::mmDoCreateControls()
     }
 
     // Payee
-    w_payee_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Payee"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_payee_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Payee"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_payee_cb, g_flagsH);
 
-    cbPayee_ = new mmComboBoxPayee(itemPanel, mmID_PAYEE);
+    cbPayee_ = new mmComboBoxPayee(itemPanel, mmID_PAYEE, wxDefaultSize, -1, false, true);
     cbPayee_->SetMinSize(wxSize(220, -1));
 
     itemPanelSizer->Add(cbPayee_, g_flagsExpand);
 
     // Category
-    w_cat_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Category"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_cat_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Category"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_cat_cb, g_flagsH);
 
-    categoryComboBox_ = new mmComboBoxCategory(itemPanel, mmID_CATEGORY);
+    categoryComboBox_ = new mmComboBoxCategory(itemPanel, mmID_CATEGORY, wxDefaultSize, -1, false, true, true);
     categoryComboBox_->Bind(wxEVT_COMBOBOX, &TrxFilterDialog::OnCategoryChange, this);
     categoryComboBox_->Bind(wxEVT_KILL_FOCUS, &TrxFilterDialog::OnCategoryChange, this);
     itemPanelSizer->Add(categoryComboBox_, g_flagsExpand);
 
     // Category sub-category checkbox
-    w_subcat_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Include all subcategories"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_subcat_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Include all subcategories"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     w_subcat_cb->Bind(wxEVT_CHECKBOX, &TrxFilterDialog::OnCategoryChange, this);
 
     itemPanelSizer->AddSpacer(1);
     itemPanelSizer->Add(w_subcat_cb, g_flagsExpand);
 
     // Tags
-    w_tag_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Tags"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_tag_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Tags"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_tag_cb, g_flagsH);
 
     w_tag_text = new mmTagTextCtrl(itemPanel, wxID_ANY, true);
+    w_tag_text->EnableInputPalette();
     itemPanelSizer->Add(w_tag_text, g_flagsExpand);
 
     // Status
-    w_status_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Status"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_status_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Status"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_status_cb, g_flagsH);
 
-    w_status_choice = new wxChoice(itemPanel, wxID_ANY);
+    w_status_choice = mmCreatePaletteChoice(itemPanel, wxID_ANY);
 
     for (const auto& i : TRANSACTION_STATUSES)
         w_status_choice->Append(wxGetTranslation(i), new wxStringClientData(i));
@@ -665,15 +667,15 @@ void TrxFilterDialog::mmDoCreateControls()
     mmToolTip(w_status_choice, _t("Specify the status for the transaction"));
 
     // Type
-    w_type_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Type"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_type_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Type"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
 
     wxFlexGridSizer* typeSizer = new wxFlexGridSizer(0, 2, 0, 0);
     typeSizer->AddGrowableCol(0, 1);
     typeSizer->AddGrowableCol(1, 1);
-    w_withdrawal_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Withdrawal"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    w_deposit_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Deposit"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    w_transferTo_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Transfer Out"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
-    w_transferFrom_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Transfer In"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_withdrawal_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Withdrawal"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_deposit_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Deposit"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_transferTo_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Transfer Out"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_transferFrom_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Transfer In"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
 
     itemPanelSizer->Add(w_type_cb, g_flagsH);
     itemPanelSizer->Add(typeSizer, g_flagsExpand);
@@ -684,12 +686,14 @@ void TrxFilterDialog::mmDoCreateControls()
     typeSizer->AddSpacer(2);
 
     // Amount
-    w_amount_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Amount Range"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_amount_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Amount Range"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_amount_cb, g_flagsH);
 
     w_amount_min = new mmTextCtrl(itemPanel, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT | wxTE_PROCESS_ENTER);
+    w_amount_min->EnableInputPalette();
     w_amount_min->SetMinSize(wxSize(105, -1));
     w_amount_max = new mmTextCtrl(itemPanel, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT | wxTE_PROCESS_ENTER);
+    w_amount_max->EnableInputPalette();
     w_amount_max->SetMinSize(wxSize(105, -1));
     wxBoxSizer* amountSizer = new wxBoxSizer(wxHORIZONTAL);
     amountSizer->Add(w_amount_min, g_flagsExpand);
@@ -697,17 +701,17 @@ void TrxFilterDialog::mmDoCreateControls()
     itemPanelSizer->Add(amountSizer, wxSizerFlags(g_flagsExpand).Border(0));
 
     // Number
-    w_trx_number_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Number"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_trx_number_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Number"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_trx_number_cb, g_flagsH);
 
-    w_trx_number_text = new wxTextCtrl(itemPanel, wxID_ANY);
+    w_trx_number_text = mmCreatePaletteText(itemPanel, wxID_ANY);
     itemPanelSizer->Add(w_trx_number_text, g_flagsExpand);
 
     // Notes
-    w_notes_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Notes"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_notes_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Notes"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_notes_cb, g_flagsH);
 
-    w_notes_text = new wxTextCtrl(itemPanel, wxID_ANY);
+    w_notes_text = mmCreatePaletteText(itemPanel, wxID_ANY);
     mmToolTip(w_notes_text,
         _t("Enter any string to find it in transaction notes.") + "\n\n" +
         _tu("Tip: Wildcard characters such as the question mark (?) and the asterisk (*) can be used in search criteria.") + "\n" +
@@ -718,15 +722,15 @@ void TrxFilterDialog::mmDoCreateControls()
     itemPanelSizer->Add(w_notes_text, g_flagsExpand);
 
     // Colour
-    w_color_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Color"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_color_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Color"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     w_color_cb->Bind(wxEVT_CHECKBOX, &TrxFilterDialog::OnColorChecked, this);
     itemPanelSizer->Add(w_color_cb, g_flagsH);
 
-    w_color_btn = new mmColorButton(itemPanel, wxID_HIGHEST, wxDefaultSize, true);
+    w_color_btn = new mmColorButton(itemPanel, wxID_HIGHEST, wxDefaultSize, true, true);
     itemPanelSizer->Add(w_color_btn, g_flagsExpand);
 
     // Attachments
-    w_attachment_cb = new wxCheckBox(itemPanel, wxID_ANY, _t("Attachments"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_attachment_cb = mmCreateActionControl<wxCheckBox>(itemPanel, wxID_ANY, _t("Attachments"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     itemPanelSizer->Add(w_attachment_cb, g_flagsH);
     w_attachment_no = new wxRadioButton(itemPanel, wxID_ANY,
         _t("No"),
@@ -768,19 +772,19 @@ void TrxFilterDialog::mmDoCreateControls()
     presBoxSizer->Add(presPanelSizer, g_flagsExpand);
 
     // Hide columns
-    showColumnsCheckBox_ = new wxCheckBox(presPanel, wxID_ANY, _t("Hide Columns"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    showColumnsCheckBox_ = mmCreateActionControl<wxCheckBox>(presPanel, wxID_ANY, _t("Hide Columns"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     presPanelSizer->Add(showColumnsCheckBox_, g_flagsH);
 
-    bHideColumns_ = new wxButton(presPanel, ID_DIALOG_COLUMNS, "");
+    bHideColumns_ = mmCreateActionControl<wxButton>(presPanel, ID_DIALOG_COLUMNS, "");
     bHideColumns_->SetMinSize(wxSize(180, -1));
     bHideColumns_->Connect(wxID_ANY, wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TrxFilterDialog::OnShowColumnsButton), nullptr, this);
     presPanelSizer->Add(bHideColumns_, g_flagsExpand);
 
     // Group By
-    w_group_cb = new wxCheckBox(presPanel, wxID_ANY, _t("Group By"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_group_cb = mmCreateActionControl<wxCheckBox>(presPanel, wxID_ANY, _t("Group By"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     presPanelSizer->Add(w_group_cb, g_flagsH);
 
-    w_group_choice = new wxChoice(presPanel, wxID_ANY);
+    w_group_choice = mmCreatePaletteChoice(presPanel, wxID_ANY);
     for (const auto& i : GROUPBY_OPTIONS) {
         w_group_choice->Append(wxGetTranslation(i), new wxStringClientData(i));
     }
@@ -788,10 +792,10 @@ void TrxFilterDialog::mmDoCreateControls()
     mmToolTip(w_group_choice, _t("Specify how the report should be grouped"));
 
     // Chart
-    w_chart_cb = new wxCheckBox(presPanel, wxID_ANY, _t("Chart"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    w_chart_cb = mmCreateActionControl<wxCheckBox>(presPanel, wxID_ANY, _t("Chart"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     presPanelSizer->Add(w_chart_cb, g_flagsH);
 
-    w_chart_choice = new wxChoice(presPanel, wxID_ANY);
+    w_chart_choice = mmCreatePaletteChoice(presPanel, wxID_ANY);
     for (const auto& i : CHART_OPTIONS) {
         w_chart_choice->Append(wxGetTranslation(i), new wxStringClientData(i));
     }
@@ -799,7 +803,7 @@ void TrxFilterDialog::mmDoCreateControls()
     mmToolTip(w_chart_choice, _t("Specify which chart will be included in the report"));
 
     // Compress Splits
-    combineSplitsCheckBox_ = new wxCheckBox(presPanel, wxID_ANY, _t("Combine Splits"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
+    combineSplitsCheckBox_ = mmCreateActionControl<wxCheckBox>(presPanel, wxID_ANY, _t("Combine Splits"), wxDefaultPosition, wxDefaultSize, wxCHK_2STATE);
     combineSplitsCheckBox_->SetMinSize(wxSize(-1, w_group_choice->GetSize().GetHeight()));
     presPanelSizer->Add(combineSplitsCheckBox_, g_flagsH);
     mmToolTip(combineSplitsCheckBox_, _t("Display split transactions as a single row"));
@@ -815,18 +819,18 @@ void TrxFilterDialog::mmDoCreateControls()
         settings_box_sizer->AddSpacer(5);
     }
 
-    w_setting_choice = new wxChoice(this, wxID_APPLY);
+    w_setting_choice = mmCreatePaletteChoice(this, wxID_APPLY);
     settings_box_sizer->Add(w_setting_choice, g_flagsExpand);
     mmDoInitSettingNameChoice();
     w_setting_choice->Connect(wxID_APPLY, wxEVT_COMMAND_CHOICE_SELECTED, wxCommandEventHandler(TrxFilterDialog::OnSettingsSelected), nullptr, this);
 
     settings_box_sizer->AddSpacer(5);
-    w_save_btn = new wxBitmapButton(this, wxID_SAVEAS, mmImage::bitmapBundle(mmImage::png::SAVE, mmImage::bitmapButtonSize));
+    w_save_btn = mmCreateActionControl<wxBitmapButton>(this, wxID_SAVEAS, mmImage::bitmapBundle(mmImage::png::SAVE, mmImage::bitmapButtonSize));
     settings_box_sizer->Add(w_save_btn, g_flagsH);
     mmToolTip(w_save_btn, _t("Save active values into current Preset selection"));
     w_save_btn->Connect(wxID_SAVEAS, wxEVT_COMMAND_BUTTON_CLICKED, wxCommandEventHandler(TrxFilterDialog::OnSaveSettings), nullptr, this);
 
-    w_delete_btn = new wxBitmapButton(this, wxID_CLEAR, mmImage::bitmapBundle(mmImage::png::CLEAR, mmImage::bitmapButtonSize));
+    w_delete_btn = mmCreateActionControl<wxBitmapButton>(this, wxID_CLEAR, mmImage::bitmapBundle(mmImage::png::CLEAR, mmImage::bitmapButtonSize));
     mmToolTip(w_delete_btn, _t("Delete current Preset selection"));
     settings_box_sizer->Add(w_delete_btn, g_flagsH);
 
@@ -841,12 +845,12 @@ void TrxFilterDialog::mmDoCreateControls()
     wxBoxSizer* button_sizer = new wxBoxSizer(wxHORIZONTAL);
     button_panel->SetSizer(button_sizer);
 
-    wxButton* button_ok = new wxButton(button_panel, wxID_OK, _t("&OK "));
+    wxButton* button_ok = mmCreateActionControl<wxButton>(button_panel, wxID_OK, _t("&OK "));
 
-    wxButton* button_cancel = new wxButton(button_panel, wxID_CANCEL, wxGetTranslation(g_CancelLabel));
+    wxButton* button_cancel = mmCreateActionControl<wxButton>(button_panel, wxID_CANCEL, wxGetTranslation(g_CancelLabel));
     button_cancel->SetFocus();
 
-    wxBitmapButton* button_hide = new wxBitmapButton(button_panel, ID_BTN_CUSTOMFIELDS, mmImage::bitmapBundle(mmImage::png::RIGHTARROW, mmImage::bitmapButtonSize));
+    wxBitmapButton* button_hide = mmCreateActionControl<wxBitmapButton>(button_panel, ID_BTN_CUSTOMFIELDS, mmImage::bitmapBundle(mmImage::png::RIGHTARROW, mmImage::bitmapButtonSize));
     mmToolTip(button_hide, _t("Show/Hide custom fields window"));
     if (m_custom_fields->GetCustomFieldsCount() == 0) {
         button_hide->Hide();
@@ -855,7 +859,7 @@ void TrxFilterDialog::mmDoCreateControls()
     button_sizer->Add(button_ok, wxSizerFlags(g_flagsH).Border(wxBOTTOM | wxRIGHT, 10));
 
     if (!m_use_date_filter) {
-        w_reset_btn = new wxButton(button_panel, wxID_RESET, _t("&Reset "));
+        w_reset_btn = mmCreateActionControl<wxButton>(button_panel, wxID_RESET, _t("&Reset "));
         w_reset_btn->Enable(false);
         button_sizer->Add(w_reset_btn, wxSizerFlags(g_flagsH).Border(wxBOTTOM | wxRIGHT, 10));
     }

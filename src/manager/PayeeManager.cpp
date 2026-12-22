@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "base/_constants.h"
+#include "util/mmMenuPalette.h"
 #include "util/mmPath.h"
 #include "util/mmImage.h"
 #include "util/_util.h"
@@ -948,7 +949,7 @@ void mmPayeeDialog::OnMagicButton(wxCommandEvent& WXUNUSED(event))
 
 void mmPayeeDialog::OnItemRightClick(wxListEvent& event)
 {
-    wxMenu mainMenu;
+    mmPaletteMenu mainMenu;
     mainMenu.Append(new wxMenuItem(&mainMenu, MENU_EDIT_PAYEE, _t("&Edit ")));
     mainMenu.AppendSeparator();
     mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_HIDE, _t("&Hide Selected")));

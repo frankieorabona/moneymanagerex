@@ -19,6 +19,7 @@
  ********************************************************/
 
 #include "ReportPanel.h"
+#include "util/mmMenuPalette.h"
 
 #include <vector>
 #include <string>
@@ -1080,7 +1081,7 @@ void ReportPanel::onShiftPressed(wxCommandEvent& event)
 
 void ReportPanel::onDateRangePopup(wxCommandEvent& event)
 {
-    wxMenu menu;
+    mmPaletteMenu menu;
     int i = 0;
     while (i < m_date_range_m) {
         menu.Append(ID_DATE_RANGE_MIN + i, m_date_range_a[i].getName());
@@ -1092,7 +1093,7 @@ void ReportPanel::onDateRangePopup(wxCommandEvent& event)
         menu.AppendSeparator();
     }
     if (i < static_cast<int>(m_date_range_a.size())) {
-        wxMenu* menu_more(new wxMenu);
+        wxMenu* menu_more(new mmPaletteMenu);
         menu.AppendSubMenu(menu_more, _tu("More date ranges…"));
         while (i < static_cast<int>(m_date_range_a.size())) {
             menu_more->Append(ID_DATE_RANGE_MIN + i, m_date_range_a[i].getName());

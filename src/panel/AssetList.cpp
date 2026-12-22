@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "AssetList.h"
+#include "util/mmMenuPalette.h"
 #include "AssetPanel.h"
 
 #include "base/_defs.h"
@@ -105,7 +106,7 @@ void AssetList::onMouseRightClick(wxMouseEvent& event)
         SetItemState(m_selected_row, wxLIST_STATE_FOCUSED, wxLIST_STATE_FOCUSED);
     }
     w_panel->updateExtraAssetData(m_selected_row);
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.Append(MENU_TREEPOPUP_NEW, _tu("&New Asset…"));
     menu.AppendSeparator();
     menu.Append(MENU_ON_DUPLICATE_TRANSACTION, _tu("D&uplicate Asset…"));

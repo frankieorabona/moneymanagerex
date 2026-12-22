@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 ********************************************************/
 
 #include "base/_defs.h"
+#include "util/mmMenuPalette.h"
 #include "util/mmImage.h"
 #include "util/mmSingleChoice.h"
 #include "util/_util.h"
@@ -404,7 +405,7 @@ void TrxLinkDialog::OnFrequentNotes(wxCommandEvent& WXUNUSED(event))
 {
     std::vector<wxString> frequent_notes;
     TrxModel::instance().getFrequentUsedNotes(frequent_notes);
-    wxMenu menu;
+    mmPaletteMenu menu;
     int id = wxID_HIGHEST;
     for (const auto& entry : frequent_notes) {
         const wxString& label = entry.Mid(0, 30) + (entry.size() > 30 ? "..." : "");

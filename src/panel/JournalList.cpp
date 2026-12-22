@@ -20,6 +20,7 @@
  ********************************************************/
 
 #include "JournalList.h"
+#include "util/mmMenuPalette.h"
 #include "JournalPanel.h"
 
 #include "base/_defs.h"
@@ -1301,7 +1302,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
         if (TrxModel::is_foreign(journal_dx))
             is_foreign = true;
     }
-    wxMenu menu;
+    mmPaletteMenu menu;
     if (!w_panel->isDeletedTrans()) {
         menu.Append(MENU_TREEPOPUP_WITHDRAWAL, _tu("New &Withdrawal…"));
         menu.Append(MENU_TREEPOPUP_DEPOSIT, _tu("New &Deposit…"));
@@ -1578,7 +1579,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
     }
 
     menu.AppendSeparator();
-    wxMenu* subGlobalOpMenuDelete = new wxMenu();
+    wxMenu* subGlobalOpMenuDelete = new mmPaletteMenu();
     subGlobalOpMenuDelete->Append(MENU_TREEPOPUP_DELETE2, !w_panel->isDeletedTrans()
         ? ((1 == selected)
             ? _tu("&Delete selected transaction…")
@@ -1612,7 +1613,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
     if (!w_panel->isDeletedTrans()) {
         menu.AppendSeparator();
 
-        wxMenu* subGlobalOpMenuMark = new wxMenu();
+        wxMenu* subGlobalOpMenuMark = new mmPaletteMenu();
         subGlobalOpMenuMark->Append(MENU_TREEPOPUP_MARKUNRECONCILED, _t("&Unreconciled"));
         subGlobalOpMenuMark->Append(MENU_TREEPOPUP_MARKRECONCILED, _t("&Reconciled"));
         subGlobalOpMenuMark->Append(MENU_TREEPOPUP_MARKVOID, _t("&Void"));

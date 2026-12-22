@@ -19,6 +19,7 @@
  ********************************************************/
 
 #include "AccountDialog.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_defs.h"
 #include <wx/valnum.h>
@@ -437,7 +438,7 @@ void AccountDialog::OnAttachments(wxCommandEvent& /*event*/)
 
 void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
 {
-    wxMenu mainMenu;
+    mmPaletteMenu mainMenu;
     int idx = wxID_HIGHEST + static_cast<int>(mmImage::img::LAST_NAVTREE_PNG) - 1;
     wxMenuItem* menuItem = new wxMenuItem(&mainMenu, idx, _t("Default Image"));
     menuItem->SetBitmap(m_images.at(PrefModel::instance().AccountImageId(m_account_n->m_id, true)));

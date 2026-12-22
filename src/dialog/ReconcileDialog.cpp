@@ -17,6 +17,7 @@
  ********************************************************/
 
 #include "ReconcileDialog.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_constants.h"
 #include "base/mmDate.h"
@@ -644,7 +645,7 @@ void ReconcileDialog::OnNew(wxCommandEvent& WXUNUSED(event))
 
 void ReconcileDialog::OnSettings(wxCommandEvent& WXUNUSED(event))
 {
-    wxMenu menu;
+    mmPaletteMenu menu;
     menu.AppendCheckItem(ID_CHECK_SHOW_STATE_COL, _tu("Show &status column"));
     menu.AppendCheckItem(ID_CHECK_SHOW_NUMBER_COL, _tu("Show &number column"));
     menu.AppendSeparator();

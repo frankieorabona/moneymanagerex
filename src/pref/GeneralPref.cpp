@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 ********************************************************/
 
 #include "GeneralPref.h"
+#include "util/mmMenuPalette.h"
 
 #include "base/_defs.h"
 #include "base/_constants.h"
@@ -417,7 +418,7 @@ void GeneralPref::OnChangeGUILanguage(wxCommandEvent& event)
 
 void GeneralPref::OnMouseLeftDown(wxCommandEvent& event)
 {
-    wxMenu menuLang;
+    mmPaletteMenu menuLang;
     for (auto const& lang : g_translations()) {
         int            lang_id    = std::get<0>(lang);
         const wxString lang_label = std::get<1>(lang);
