@@ -189,15 +189,15 @@ void SchedList::OnItemRightClick(wxMouseEvent& event)
     bool item_active = (m_select_n >= 0);
     mmPaletteMenu menu;
     menu.Append(MENU_POPUP_BD_ENTER_OCCUR, _tu("Enter next Occurrence…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_POPUP_BD_SKIP_OCCUR, _t("Skip next Occurrence"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_NEW, _tu("&New Scheduled Transaction…"));
     menu.Append(MENU_TREEPOPUP_EDIT, _tu("&Edit Scheduled Transaction…"));
     menu.Append(MENU_TREEPOPUP_DUPLICATE, _tu("D&uplicate Scheduled Transaction…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_DELETE, _tu("&Delete Scheduled Transaction…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_ORGANIZE_ATTACHMENTS, _tu("&Organize Attachments…"));
 
     menu.Enable(MENU_POPUP_BD_ENTER_OCCUR, item_active);

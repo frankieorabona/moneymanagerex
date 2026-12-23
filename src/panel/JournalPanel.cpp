@@ -1395,7 +1395,7 @@ void JournalPanel::onDateRangePopup(wxCommandEvent& event)
 
     // add separator if there are more entries
     if (i + 1 < static_cast<int>(m_date_range_a.size())) {
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
     }
     if (i < static_cast<int>(m_date_range_a.size())) {
         wxMenu* menu_more(new mmPaletteMenu);
@@ -1405,7 +1405,7 @@ void JournalPanel::onDateRangePopup(wxCommandEvent& event)
             i++;
         }
     }
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(ID_DATE_RANGE_EDIT, _tu("Edit date ranges…"));
 
     PopupMenu(&menu);

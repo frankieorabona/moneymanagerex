@@ -648,7 +648,7 @@ void ReconcileDialog::OnSettings(wxCommandEvent& WXUNUSED(event))
     mmPaletteMenu menu;
     menu.AppendCheckItem(ID_CHECK_SHOW_STATE_COL, _tu("Show &status column"));
     menu.AppendCheckItem(ID_CHECK_SHOW_NUMBER_COL, _tu("Show &number column"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.AppendCheckItem(ID_CHECK_INCLUDE_VOID, _tu("Include &void transactions"));
     menu.AppendCheckItem(ID_CHECK_INCLUDE_DUPLICATED, _tu("Include &duplicate transactions"));
 

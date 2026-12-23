@@ -108,17 +108,17 @@ void AssetList::onMouseRightClick(wxMouseEvent& event)
     w_panel->updateExtraAssetData(m_selected_row);
     mmPaletteMenu menu;
     menu.Append(MENU_TREEPOPUP_NEW, _tu("&New Asset…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_ON_DUPLICATE_TRANSACTION, _tu("D&uplicate Asset…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_ADDTRANS, _tu("&Add Asset Transaction…"));
     menu.Append(MENU_TREEPOPUP_VIEWTRANS, _t("&View Asset Transactions"));
     menu.Append(MENU_TREEPOPUP_GOTOACCOUNT, _tu("&Open Asset Account…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_EDIT, _tu("&Edit Asset…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_DELETE, _tu("&Delete Asset…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_ORGANIZE_ATTACHMENTS, _tu("&Organize Attachments…"));
     if (m_selected_row < 0) {
         menu.Enable(MENU_ON_DUPLICATE_TRANSACTION, false);

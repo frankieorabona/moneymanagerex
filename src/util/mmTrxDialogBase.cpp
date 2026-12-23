@@ -681,7 +681,7 @@ void mmTrxDialogBase::ShowSettings()
         item->Check(state);
     };
 
-    menu->AppendSeparator();
+    mmAppendMenuSeparator(menu);
     addCheckedItem(ID_CHECK_SHOW_TYPE,          _tu("Show type selection"),             m_settings[SETTING_SHOW_TYPE]);
     addCheckedItem(ID_CHECK_SHOW_TYPE_EXTENDED, _tu("Show extended type checkbox"),     m_settings[SETTING_SHOW_EXTENDED_TYPE]);
     addCheckedItem(ID_CHECK_SHOW_ACCOUNT,       _tu("Show own account"),                m_settings[SETTING_SHOW_ACCOUNT]);
@@ -692,10 +692,10 @@ void mmTrxDialogBase::ShowSettings()
     addCheckedItem(ID_CHECK_SHOW_FREQ_NOTES,    _tu("Show frequently used notes"),      m_settings[SETTING_SHOW_FREQ_NOTES]);
     addCheckedItem(ID_CHECK_SHOW_COLOR,         _tu("Show color selection"),            m_settings[SETTING_SHOW_COLOR]);
     addCheckedItem(ID_CHECK_SHOW_ATTACHMENTS,   _tu("Show attachment selection"),       m_settings[SETTING_SHOW_ATTACHMENTS]);
-    menu->AppendSeparator();
+    mmAppendMenuSeparator(menu);
     addCheckedItem(ID_CHECK_AMOUNT_LAST,        _tu("&Show amount last"),               m_settings[SETTING_SHOW_AMOUNT_LAST]);
     addCheckedItem(ID_EXTEND_CUSTOM_FIELDS,     _tu("Always extend custom fields"),     SettingModel::instance().getBool("TRANSACTION_DLG_EXTEND_CUSTOM_FIELDS", false));
-    menu->AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu->Append(ID_DEFAULT, _tu("Set to default"));
 
     menu->Bind(wxEVT_MENU, &mmTrxDialogBase::onSettingMenuChecked,  this, ID_CHECK_SHOW_ACCOUNT, ID_CHECK_SHOW_ATTACHMENTS);

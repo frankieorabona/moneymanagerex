@@ -846,22 +846,22 @@ void GeneralReportManager::OnContextMenu(wxContextMenuEvent& event)
     ctxMenu->Append(ID_NEW_EMPTY, _tu("New Empty Report…"));
     ctxMenu->Append(ID_DUPLICATE, _tu("Duplicate Report"));
     ctxMenu->Append(wxID_ANY, _t("New Sample Report"), samplesMenu);
-    ctxMenu->AppendSeparator();
+    mmAppendMenuSeparator(ctxMenu);
     ctxMenu->Append(ID_GROUP, report_n ?_tu("Change Group…") : _tu("Rename Group…"));
     ctxMenu->Append(ID_UNGROUP, _t("UnGroup"));
     ctxMenu->Append(ID_RENAME, _tu("Rename Report…"));
     ctxMenu->Append(ID_ICON, _tu("Set Icon…"));
-    ctxMenu->AppendSeparator();
+    mmAppendMenuSeparator(ctxMenu);
 
     wxMenuItem* menuItemActive = new wxMenuItem(ctxMenu, ID_ACTIVE,
         _t("Active"), _t("Show/Hide report in Navigator"), wxITEM_CHECK);
     ctxMenu->Append(menuItemActive);
 
-    ctxMenu->AppendSeparator();
+    mmAppendMenuSeparator(ctxMenu);
     ctxMenu->Append(ID_DELETE, _tu("Delete Report…"));
 
     #ifdef MMEX_USE_REPORT_SYNC
-    ctxMenu->AppendSeparator();
+    mmAppendMenuSeparator(ctxMenu);
     ctxMenu->Append(ID_SYNC, _tu("Sync Report…"));
     #endif
 

@@ -1309,7 +1309,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
         if (AccountModel::instance().find_all_name_a(true).size() > 1)
             menu.Append(MENU_TREEPOPUP_TRANSFER, _tu("New &Transfer…"));
 
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
 
         menu.Append(MENU_TREEPOPUP_EDIT2, (1 == selected)
             ? _tu("&Edit Transaction…")
@@ -1353,7 +1353,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
         )
             menu.Enable(MENU_TREEPOPUP_MOVE2, false);
 
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
 
         menu.Append(MENU_TREEPOPUP_VIEW_OTHER_ACCOUNT, _t("&View In Other Account"));
         if (!w_panel->isAccount() || is_nothing_selected || multiselect ||
@@ -1563,7 +1563,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
         }
 
         if (!menuItemText.IsEmpty() || !m_copy_text.IsEmpty()) {
-            menu.AppendSeparator();
+            mmAppendMenuSeparator(menu);
             if (!menuItemText.IsEmpty()) {
                 if (menuItemText.length() > 30)
                     menuItemText = menuItemText.SubString(0, 30).Append(L"\u2026");
@@ -1578,7 +1578,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
         }
     }
 
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     wxMenu* subGlobalOpMenuDelete = new mmPaletteMenu();
     subGlobalOpMenuDelete->Append(MENU_TREEPOPUP_DELETE2, !w_panel->isDeletedTrans()
         ? ((1 == selected)
@@ -1591,7 +1591,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
     );
     if (is_nothing_selected)
         subGlobalOpMenuDelete->Enable(MENU_TREEPOPUP_DELETE2, false);
-    subGlobalOpMenuDelete->AppendSeparator();
+    mmAppendMenuSeparator(subGlobalOpMenuDelete);
     subGlobalOpMenuDelete->Append(
         MENU_TREEPOPUP_DELETE_VIEWED,
         !w_panel->isDeletedTrans() ?
@@ -1611,7 +1611,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
     menu.Append(MENU_TREEPOPUP_DELETE2, _t("De&lete "), subGlobalOpMenuDelete);
 
     if (!w_panel->isDeletedTrans()) {
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
 
         wxMenu* subGlobalOpMenuMark = new mmPaletteMenu();
         subGlobalOpMenuMark->Append(MENU_TREEPOPUP_MARKUNRECONCILED, _t("&Unreconciled"));

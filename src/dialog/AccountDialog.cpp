@@ -444,7 +444,7 @@ void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
     menuItem->SetBitmap(m_images.at(PrefModel::instance().AccountImageId(m_account_n->m_id, true)));
     mainMenu.Append(menuItem);
     Bind(wxEVT_MENU, &AccountDialog::OnDefaultImage, this, idx);
-    mainMenu.AppendSeparator();
+    mmAppendMenuSeparator(mainMenu);
 
     for (int i = mmImage::img::LAST_NAVTREE_PNG; i < mmImage::acc_img::MAX_ACC_ICON; ++i)
     {
@@ -458,7 +458,7 @@ void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
     int max = static_cast<int>(m_images.size());
     std::map<int, wxString> indexMap = NavTreeIconImages::instance().getIndexMap();
     if (max > mmImage::acc_img::MAX_ACC_ICON) {
-        mainMenu.AppendSeparator();
+        mmAppendMenuSeparator(mainMenu);
     }
     for (int i = mmImage::acc_img::MAX_ACC_ICON; i < max; ++i)
     {
@@ -470,7 +470,7 @@ void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
 
     wxTextCtrl* website_ctrl = static_cast<wxTextCtrl*>(FindWindow(ID_DIALOG_NEWACCT_TEXTCTRL_WEBSITE));
     if (!website_ctrl->GetValue().empty()) {
-        mainMenu.AppendSeparator();
+        mmAppendMenuSeparator(mainMenu);
         mainMenu.Append(new wxMenuItem(&mainMenu, wxID_HIGHEST + max, _t("Load icon from webpage")));
         Bind(wxEVT_MENU, &AccountDialog::OnLoadFavIconImage, this, wxID_HIGHEST + max);
     }

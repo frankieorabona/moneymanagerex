@@ -1666,14 +1666,14 @@ void mmFrame::AppendImportMenu(wxMenu& menu)
     menu.AppendSubMenu(importFrom, _t("&Import from"));
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTUNIVCSV, _tu("&CSV Files…"));
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTXML, _tu("&XML Files…"), _t("Import from XML file (Excel format)"));
-    importFrom->AppendSeparator();
+    mmAppendMenuSeparator(importFrom);
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTQIF, _tu("&QIF Files…"));
 
     wxMenu* exportTo(new mmPaletteMenu);
     menu.AppendSubMenu(exportTo, _t("&Export as"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2CSV, _tu("&CSV File…"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2XML, _tu("&XML File…"));
-    exportTo->AppendSeparator();
+    mmAppendMenuSeparator(exportTo);
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2MMEX, _tu("&MMEX CSV File…"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2JSON, _tu("&JSON File…"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2QIF, _tu("&QIF File…"));
@@ -1721,10 +1721,10 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
         const AccountData* account_n = AccountModel::instance().get_idN_data_n(acct_id);
         if (account_n) {
             menu.Append(MENU_TREEPOPUP_RECONCILE, _t("&Reconcile Account"));
-            menu.AppendSeparator();
+            mmAppendMenuSeparator(menu);
             menu.Append(MENU_TREEPOPUP_LAUNCHWEBSITE, _t("&Launch Account Website"));
             menu.Append(MENU_TREEPOPUP_ACCOUNTATTACHMENTS, _tu("&Attachment Manager…"));
-            menu.AppendSeparator();
+            mmAppendMenuSeparator(menu);
             menu.Append(MENU_TREEPOPUP_EDIT, _tu("&Edit Account…"));
             menu.Append(MENU_TREEPOPUP_DELETE, _tu("&Delete Account…"));
 
@@ -1740,15 +1740,15 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
             if (!account_n)
                 break;
             menu.Append(MENU_TREEPOPUP_RECONCILE, _t("&Reconcile Account"));;
-            menu.AppendSeparator();
+            mmAppendMenuSeparator(menu);
             menu.Append(MENU_TREEPOPUP_LAUNCHWEBSITE, _t("&Launch Account Website"));
             menu.Append(MENU_TREEPOPUP_ACCOUNTATTACHMENTS,_tu("&Attachment Manager…"));
-            menu.AppendSeparator();
+            mmAppendMenuSeparator(menu);
             AppendImportMenu(menu);
-            menu.AppendSeparator();
+            mmAppendMenuSeparator(menu);
             menu.Append(MENU_TREEPOPUP_EDIT, _tu("&Edit Account…"));
             menu.Append(MENU_TREEPOPUP_REALLOCATE, _tu("&Change Account Type…"));
-            menu.AppendSeparator();
+            mmAppendMenuSeparator(menu);
             menu.Append(MENU_TREEPOPUP_DELETE, _tu("&Delete Account…"));
 
             menu.Enable(MENU_TREEPOPUP_LAUNCHWEBSITE, !account_n->m_website.IsEmpty());
@@ -1772,16 +1772,16 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
             _tu("&Edit Account…")
         );
         menu.Append(MENU_TREEPOPUP_ACCOUNT_LIST, _t("Account &List"));
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
         menu.Append(
             MENU_TREEPOPUP_ACCOUNT_DELETE,
             _tu("&Delete Account…")
         );
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
 
         AppendImportMenu(menu);
 
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
         wxMenu* viewAccounts(new mmPaletteMenu);
         viewAccounts->AppendRadioItem(
             MENU_TREEPOPUP_ACCOUNT_VIEWALL,
@@ -1801,7 +1801,7 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
         )->Check(m_temp_view == VIEW_ACCOUNTS_CLOSED_STR);
         menu.AppendSubMenu(viewAccounts, _t("Accounts &Visible"));
 
-        menu.AppendSeparator();
+        mmAppendMenuSeparator(menu);
         menu.Append(MENU_TREEPOPUP_COLLAPSE_ALL, _tu("Co&llapse All"));
 
         PopupMenu(&menu, pt);
@@ -1814,7 +1814,7 @@ void mmFrame::showEmptyTreePopupMenu(const wxPoint& pt)
     mmPaletteMenu menu;
     menu.Append(MENU_TREEPOPUP_EXPAND_ALL, _tu("&Expand All"));
     menu.Append(MENU_TREEPOPUP_COLLAPSE_ALL, _tu("&Collapse All"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_CONFIG_NAV, _tu("&Navigator configuration…"));
     menu.Append(MENU_TREEPOPUP_THEME, _tu("T&heme Manager…"));
     PopupMenu(&menu, pt);
@@ -1864,43 +1864,43 @@ void mmFrame::createMenu()
     menu_file->Append(menuItemNew);
     menu_file->Append(menuItemOpen);
     menu_file->Append(menuItemSaveAs);
-    menu_file->AppendSeparator();
+    mmAppendMenuSeparator(menu_file);
 
     m_menuRecentFiles = new mmPaletteMenu;
     menu_file->Append(MENU_RECENT_FILES, _t("&Recent Files"), m_menuRecentFiles);
     wxMenuItem* menuClearRecentFiles = new wxMenuItem(menu_file, MENU_RECENT_FILES_CLEAR, _t("&Clear Recent Files"));
     menu_file->Append(menuClearRecentFiles);
-    menu_file->AppendSeparator();
+    mmAppendMenuSeparator(menu_file);
 
     wxMenu* importMenu = new mmPaletteMenu;
     menu_file->Append(MENU_IMPORT, _t("&Import from"), importMenu);
     importMenu->Append(MENU_IMPORT_UNIVCSV, _tu("&CSV File…"), _t("Import from CSV file"));
     importMenu->Append(MENU_IMPORT_XML, _tu("&XML File…"), _t("Import from XML file (Excel format)"));
-    importMenu->AppendSeparator();
+    mmAppendMenuSeparator(importMenu);
     importMenu->Append(MENU_IMPORT_QIF, _tu("&QIF File…"), _t("Import from QIF file"));
-    importMenu->AppendSeparator();
+    mmAppendMenuSeparator(importMenu);
     importMenu->Append(MENU_IMPORT_OFX, _tu("&OFX File…"), _t("Import from OFX file"));
-    importMenu->AppendSeparator();
+    mmAppendMenuSeparator(importMenu);
     importMenu->Append(MENU_IMPORT_WEBAPP, _tu("&WebApp…"), _t("Import from the WebApp"));
 
     wxMenu* exportMenu = new mmPaletteMenu;
     menu_file->Append(MENU_EXPORT, _t("&Export as"), exportMenu);
     exportMenu->Append(MENU_EXPORT_CSV, _tu("&CSV File…"), _t("Export as CSV file"));
     exportMenu->Append(MENU_EXPORT_XML, _tu("&XML File…"), _t("Export as XML file"));
-    exportMenu->AppendSeparator();
+    mmAppendMenuSeparator(exportMenu);
     exportMenu->Append(MENU_EXPORT_MMEX, _tu("&MMEX CSV File…"), _t("Export as fixed CSV file"));
     exportMenu->Append(MENU_EXPORT_JSON, _tu("&JSON File…"), _t("Export as JSON file"));
     exportMenu->Append(MENU_EXPORT_QIF, _tu("&QIF File…"), _t("Export as QIF file"));
-    exportMenu->AppendSeparator();
+    mmAppendMenuSeparator(exportMenu);
     exportMenu->Append(MENU_EXPORT_HTML, _tu("&HTML File…"), _t("Export as HTML file"));
 
-    menu_file->AppendSeparator();
+    mmAppendMenuSeparator(menu_file);
 
     wxMenuItem* menuItemPrint = new wxMenuItem(menu_file, wxID_PRINT,
         _tu("&Print…"), _t("Print current view"));
     menu_file->Append(menuItemPrint);
 
-    menu_file->AppendSeparator();
+    mmAppendMenuSeparator(menu_file);
 
     wxMenuItem* menuItemQuit = new wxMenuItem(menu_file, wxID_EXIT,
         _t("E&xit") + "\tCtrl-Q", _t("Quit this program"));
@@ -1986,14 +1986,14 @@ void mmFrame::createMenu()
     menuView->Append(menuItemHideDeletedTransactions);
     menuView->Append(menuItemBudgetFinancialYears);
     menuView->Append(menuItemBudgetTransferTotal);
-    menuView->AppendSeparator();
+    mmAppendMenuSeparator(menuView);
     menuView->Append(menuItemBudgetCategorySummary);
-    menuView->AppendSeparator();
+    mmAppendMenuSeparator(menuView);
     menuView->Append(menuItemIgnoreFutureTransactions);
-    menuView->AppendSeparator();
+    mmAppendMenuSeparator(menuView);
     menuView->Append(menuItemShowToolTips);
     menuView->Append(menuItemShowMoneyTips);
-    menuView->AppendSeparator();
+    mmAppendMenuSeparator(menuView);
 
 #if (wxMAJOR_VERSION >= 3 && wxMINOR_VERSION >= 0)
     wxMenuItem* menuItemToggleFullscreen = new wxMenuItem(
@@ -2014,7 +2014,7 @@ void mmFrame::createMenu()
     );
     menuView->Append(menuItemResetView);
 
-    menuView->AppendSeparator();
+    mmAppendMenuSeparator(menuView);
     wxMenuItem* menuItemLanguage = new wxMenuItem(
         menuView,
         MENU_LANG,
@@ -2073,7 +2073,7 @@ void mmFrame::createMenu()
     );
 
     menuAccounts->Append(menuItemAcctList);
-    menuAccounts->AppendSeparator();
+    mmAppendMenuSeparator(menuAccounts);
     menuAccounts->Append(menuItemNewAcct);
     menuAccounts->Append(menuItemAcctEdit);
     menuAccounts->Append(menuItemReallocateAcct);
@@ -2086,7 +2086,7 @@ void mmFrame::createMenu()
         , MENU_RATES, _t("Do&wnload Rates"), _t("Download Currency and Stock Rates"));
     menuTools->Append(menuItemRates);
 
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenuItem* menuItemPayee = new wxMenuItem(menuTools
         , MENU_ORGPAYEE, _tu("&Payee Manager…"), _t("Payee Manager"));
@@ -2123,7 +2123,7 @@ void mmFrame::createMenu()
     menuItemRelocation->SetSubMenu(menuRelocation);
     menuTools->Append(menuItemRelocation);
 
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenuItem* menuItemBudgeting = new wxMenuItem(menuTools, MENU_BUDGETSETUPDIALOG
         , _tu("&Budget Planner…"), _t("Budget Planner"));
@@ -2137,7 +2137,7 @@ void mmFrame::createMenu()
         , _t("&Assets"), _t("Assets"));
     menuTools->Append(menuItemAssets);
 
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenuItem* menuItemThemes = new wxMenuItem(menuTools, MENU_THEME_MANAGER
         , _tu("T&heme Manager…"), _t("Theme Manager"));
@@ -2145,13 +2145,13 @@ void mmFrame::createMenu()
 
     menuTools->Append(new wxMenuItem(menuTools, MENU_DATE_RANGE_MANAGER, _tu("Date Range Manager…"), _t("Date Range Manager")));
 
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenuItem* menuItemTransactions = new wxMenuItem(menuTools, MENU_TRANSACTIONREPORT
         , _tu("Tra&nsaction Report…"), _t("Transaction Report"));
     menuTools->Append(menuItemTransactions);
 
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenuItem* menuItemGRM = new wxMenuItem(menuTools, wxID_VIEW_LIST
         , _tu("&General Report Manager…"), _t("General Report Manager"));
@@ -2161,18 +2161,18 @@ void mmFrame::createMenu()
         , _tu("C&ustom Field Manager…"), _t("Custom Field Manager"));
     menuTools->Append(menuItemCF);
 
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenuItem* menuItemWA = new wxMenuItem(menuTools, MENU_REFRESH_WEBAPP
         , _tu("Refresh &WebApp…"), _t("Refresh WebApp"));
     menuTools->Append(menuItemWA);
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenuItem* menuItemOptions = new wxMenuItem(menuTools, wxID_PREFERENCES
         , _tu("&Settings…") + "\tAlt-F12", _t("Settings"));
     menuTools->Append(menuItemOptions);
 
-    menuTools->AppendSeparator();
+    mmAppendMenuSeparator(menuTools);
 
     wxMenu* menuDatabase = new mmPaletteMenu;
     wxMenuItem* menuItemConvertDB = new wxMenuItem(menuTools, MENU_CONVERT_ENC_DB
@@ -2256,16 +2256,16 @@ void mmFrame::createMenu()
     menuCommunity->Append(menuItemWiki);
     menuCommunity->Append(menuItemNotify);
     menuCommunity->Append(menuItemReportIssues);
-    menuCommunity->AppendSeparator();
+    mmAppendMenuSeparator(menuCommunity);
     menuCommunity->Append(menuItemAppleAppStore);
     menuCommunity->Append(menuItemGooglePlay);
-    menuCommunity->AppendSeparator();
+    mmAppendMenuSeparator(menuCommunity);
     menuCommunity->Append(menuItemRSS);
     menuCommunity->Append(menuItemYouTube);
     menuCommunity->Append(menuItemFacebook);
     menuCommunity->Append(menuItemSlack);
     menuCommunity->Append(menuItemTwitter);
-    menuCommunity->AppendSeparator();
+    mmAppendMenuSeparator(menuCommunity);
     menuCommunity->Append(menuItemDonate);
     menuCommunity->Append(menuItemBuyCoffee);
     menuItemCommunity->SetSubMenu(menuCommunity);

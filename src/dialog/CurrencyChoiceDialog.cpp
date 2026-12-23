@@ -569,7 +569,7 @@ void CurrencyChoiceDialog::OnItemRightClick(wxDataViewEvent& event)
 
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_ITEM1, _t("Set as Base Currency")));
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_ITEM2, _t("Online Update Currency Rate")));
-    mainMenu->AppendSeparator();
+    mmAppendMenuSeparator(mainMenu);
     mainMenu->Append(new wxMenuItem(mainMenu, wxID_ADD, _t("&Add ")));
     mainMenu->Append(new wxMenuItem(mainMenu, wxID_EDIT, _t("&Edit ")));
     mainMenu->Append(new wxMenuItem(mainMenu, wxID_REMOVE, _t("&Remove ")));

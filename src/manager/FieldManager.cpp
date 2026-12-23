@@ -278,7 +278,7 @@ void FieldManager::OnItemRightClick(wxDataViewEvent& event)
     if (field_n)
         mainMenu->SetTitle(field_n->m_description);
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_NEW_FIELD, _t("&Add ")));
-    mainMenu->AppendSeparator();
+    mmAppendMenuSeparator(mainMenu);
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_EDIT_FIELD, _t("&Edit ")));
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_DELETE_FIELD, _t("&Remove ")));
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_UPDATE_FIELD, _t("&Bulk content update ")));

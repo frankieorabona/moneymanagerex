@@ -158,14 +158,14 @@ void StockList::onMouseRightClick(wxMouseEvent& event)
 
     mmPaletteMenu menu;
     menu.Append(MENU_TREEPOPUP_NEW, _tu("&New Stock Investment…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_ADDTRANS, _tu("&Adjust Trade"));
     menu.Append(MENU_TREEPOPUP_VIEWTRANS, _t("&View Stock Transactions"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_EDIT, _tu("&Edit Stock Investment…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_DELETE, _tu("&Delete Stock Investment…"));
-    menu.AppendSeparator();
+    mmAppendMenuSeparator(menu);
     menu.Append(MENU_TREEPOPUP_ORGANIZE_ATTACHMENTS, _tu("&Organize Attachments…"));
     menu.Append(wxID_INDEX, _t("Stock &Web Page"));
 

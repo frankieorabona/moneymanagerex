@@ -418,7 +418,7 @@ void AttachmentDialog::onItemRightClick(wxDataViewEvent& event)
     if (att_n)
         mainMenu->SetTitle(att_n->m_description);
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_NEW_ATTACHMENT, _t("&Add ")));
-    mainMenu->AppendSeparator();
+    mmAppendMenuSeparator(mainMenu);
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_OPEN_ATTACHMENT, _t("&Open ")));
     mainMenu->Append(new wxMenuItem(mainMenu, MENU_EDIT_ATTACHMENT, _t("&Edit ")));
     if (!att_n)
