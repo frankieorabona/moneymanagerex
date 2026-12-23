@@ -21,6 +21,7 @@
 
 #include "mmDatePicker.h"
 #include "mmActionPalette.h"
+#include "mmNativePaletteChrome.h"
 #include "base/_constants.h"
 #include "model/PrefModel.h"
 
@@ -30,6 +31,190 @@
 
 namespace
 {
+// Keep the tested native month calendar. Only improve the weekday row
+// and today's outline after its normal paint, once Windows has shown it.
+struct CalendarAccent
+{
+    COLORREF field, text;
+};
+
+bool gridRect(HWND hwnd, MCGRIDINFO& grid, DWORD part, int row = 0, int col = 0,
+    DWORD flags = MCGIF_RECT)
+{
+    grid = {};
+    grid.cbSize = sizeof(grid);
+    grid.dwPart = part;
+    grid.dwFlags = flags;
+    grid.iCalendar = 0;
+    grid.iRow = row;
+    grid.iCol = col;
+    return ::SendMessageW(hwnd, MCM_GETCALENDARGRIDINFO, 0,
+        reinterpret_cast<LPARAM>(&grid)) != 0;
+}
+
+bool insideCalendar(HWND hwnd, const RECT& rect)
+{
+    RECT client{};
+    return ::GetClientRect(hwnd, &client) && !::IsRectEmpty(&rect)
+        && rect.left >= client.left && rect.top >= client.top
+        && rect.right <= client.right && rect.bottom <= client.bottom;
+}
+
+// Use the native hit-test rectangle: do not estimate the weekday row
+// from screen coordinates, fixed pixels or the current locale.
+bool weekdayRect(HWND hwnd, int col, RECT& rect)
+{
+    MCGRIDINFO first{};
+    if (!gridRect(hwnd, first, MCGIP_CALENDARCELL, 0, col)
+        || !insideCalendar(hwnd, first.rc))
+        return false;
+    const LONG height = first.rc.bottom - first.rc.top;
+    for (LONG offset = 1; offset <= height; ++offset) {
+        MCHITTESTINFO hit{};
+        hit.cbSize = sizeof(hit);
+        hit.pt = { (first.rc.left + first.rc.right) / 2, first.rc.top - offset };
+        if (::SendMessageW(hwnd, MCM_HITTEST, 0, reinterpret_cast<LPARAM>(&hit)) != MCHT_CALENDARDAY
+            || !insideCalendar(hwnd, hit.rc) || hit.rc.bottom > first.rc.top)
+            continue;
+        // A Windows version may report the whole weekday band. Restrict its
+        // width to the first date cell's native column.
+        rect = hit.rc;
+        rect.left = wxMax(rect.left, first.rc.left);
+        rect.right = wxMin(rect.right, first.rc.right);
+        if (!::IsRectEmpty(&rect))
+            return true;
+    }
+    return false;
+}
+
+void paintCalendarAccent(HWND hwnd, HDC dc, const CalendarAccent& accent)
+{
+    if (::SendMessageW(hwnd, MCM_GETCURRENTVIEW, 0, 0) != MCMV_MONTH
+        || ::SendMessageW(hwnd, MCM_GETCALENDARCOUNT, 0, 0) != 1)
+        return;
+
+    const int saved = ::SaveDC(dc);
+    if (!saved)
+        return;
+    const HFONT font = reinterpret_cast<HFONT>(::SendMessageW(hwnd, WM_GETFONT, 0, 0));
+    LOGFONTW lf{};
+    HFONT bold = nullptr;
+    if (font && ::GetObjectW(font, sizeof(lf), &lf)) {
+        lf.lfWeight = FW_BOLD;
+        bold = ::CreateFontIndirectW(&lf);
+    }
+    if (bold || font)
+        ::SelectObject(dc, bold ? bold : font);
+    ::SetBkMode(dc, TRANSPARENT);
+    ::SetTextColor(dc, accent.text);
+    // MCM_GETFIRSTDAYOFWEEK returns Monday=0 through Sunday=6 in LOWORD.
+    const int first = LOWORD(::SendMessageW(hwnd, MCM_GETFIRSTDAYOFWEEK, 0, 0));
+    if (first >= 0 && first <= 6) {
+        for (int col = 0; col < 7; ++col) {
+            RECT rect{};
+            wchar_t name[32]{};
+            if (!weekdayRect(hwnd, col, rect)
+                || !::GetLocaleInfoW(LOCALE_USER_DEFAULT,
+                    LOCALE_SABBREVDAYNAME1 + (first + col) % 7, name, 32))
+                continue;
+            mmNativePalette::Fill(dc, rect, accent.field);
+            ::DrawTextW(dc, name, -1, &rect,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        }
+    }
+
+    SYSTEMTIME today{};
+    if (::SendMessageW(hwnd, MCM_GETTODAY, 0, reinterpret_cast<LPARAM>(&today))) {
+        bool done = false;
+        for (int row = 0; row < 6 && !done; ++row) {
+            for (int col = 0; col < 7; ++col) {
+                MCGRIDINFO cell{};
+                if (!gridRect(hwnd, cell, MCGIP_CALENDARCELL, row, col, MCGIF_RECT | MCGIF_DATE)
+                    || !insideCalendar(hwnd, cell.rc))
+                    continue;
+                if (cell.stStart.wYear != today.wYear || cell.stStart.wMonth != today.wMonth
+                    || cell.stStart.wDay != today.wDay)
+                    continue;
+                // Draw an inset light outline, not another date or selection.
+                RECT rect = cell.rc;
+                ::InflateRect(&rect, -1, -1);
+                ::SetDCBrushColor(dc, accent.text);
+                const auto brush = reinterpret_cast<HBRUSH>(::GetStockObject(DC_BRUSH));
+                if (!::IsRectEmpty(&rect))
+                    ::FrameRect(dc, &rect, brush);
+                done = true;
+                break;
+            }
+        }
+    }
+    ::RestoreDC(dc, saved);
+    if (bold)
+        ::DeleteObject(bold);
+}
+
+LRESULT CALLBACK calendarAccentProc(HWND hwnd, UINT msg, WPARAM wParam,
+    LPARAM lParam, UINT_PTR id, DWORD_PTR data)
+{
+    if (msg == WM_NCDESTROY) {
+        ::RemoveWindowSubclass(hwnd, calendarAccentProc, id);
+        delete reinterpret_cast<CalendarAccent*>(data);
+        return ::DefSubclassProc(hwnd, msg, wParam, lParam);
+    }
+    // Never draw in WM_PRINTCLIENT or WM_NCPAINT, or change the native
+    // invalidation path. These were involved in the earlier blank popup.
+    if (msg != WM_PAINT)
+        return ::DefSubclassProc(hwnd, msg, wParam, lParam);
+    const CalendarAccent accent = *reinterpret_cast<const CalendarAccent*>(data);
+    const LRESULT result = ::DefSubclassProc(hwnd, msg, wParam, lParam);
+    DWORD_PTR current{};
+    if (::IsWindow(hwnd) && ::IsWindowVisible(hwnd)
+        && ::GetWindowSubclass(hwnd, calendarAccentProc, id, &current) && current == data) {
+        if (HDC dc = ::GetDC(hwnd)) {
+            paintCalendarAccent(hwnd, dc, accent);
+            ::ReleaseDC(hwnd, dc);
+        }
+    }
+    return result;
+}
+
+void fitVisibleCalendar(HWND hwnd, int padding)
+{
+    RECT minimum{}, client{}, bounds{};
+    if (!::IsWindowVisible(hwnd) || (::GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CHILD)
+        || ::SendMessageW(hwnd, MCM_GETCALENDARCOUNT, 0, 0) != 1
+        || !::SendMessageW(hwnd, MCM_GETMINREQRECT, 0, reinterpret_cast<LPARAM>(&minimum))
+        || !::GetClientRect(hwnd, &client) || !::GetWindowRect(hwnd, &bounds))
+        return;
+
+    const LONG width = client.right - client.left, height = client.bottom - client.top;
+    LONG needWidth = minimum.right - minimum.left, needHeight = minimum.bottom - minimum.top;
+    if (!(::GetWindowLongPtrW(hwnd, GWL_STYLE) & MCS_NOTODAY)) {
+        const auto todayWidth = static_cast<LONG>(::SendMessageW(hwnd, MCM_GETMAXTODAYWIDTH, 0, 0));
+        needWidth = wxMax(needWidth, todayWidth + padding);
+        MCGRIDINFO footer{};
+        if (gridRect(hwnd, footer, MCGIP_FOOTER))
+            needHeight = wxMax(needHeight, footer.rc.bottom);
+        needHeight += padding;
+    }
+    // Only grow by the missing space. Do not shrink, stretch the content
+    // into multiple months, or move an already correctly sized popup.
+    const LONG growX = wxMax(0L, needWidth - width);
+    const LONG growY = wxMax(0L, needHeight - height);
+    if ((!growX && !growY) || growX > width / 2 || growY > height / 2)
+        return;
+    const LONG targetW = bounds.right - bounds.left + growX;
+    const LONG targetH = bounds.bottom - bounds.top + growY;
+    MONITORINFO monitor{};
+    monitor.cbSize = sizeof(monitor);
+    if (!::GetMonitorInfoW(::MonitorFromRect(&bounds, MONITOR_DEFAULTTONEAREST), &monitor)
+        || targetW > monitor.rcWork.right - monitor.rcWork.left
+        || targetH > monitor.rcWork.bottom - monitor.rcWork.top)
+        return;
+    const LONG x = wxMax(monitor.rcWork.left, wxMin(bounds.left, monitor.rcWork.right - targetW));
+    const LONG y = wxMax(monitor.rcWork.top, wxMin(bounds.top, monitor.rcWork.bottom - targetH));
+    ::SetWindowPos(hwnd, nullptr, x, y, targetW, targetH, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+}
+
 class mmPaletteCalendarDate : public wxDatePickerCtrl
 {
 public:
@@ -58,6 +243,28 @@ public:
                 // Adjacent-month dates remain selectable: keep them legible.
                 setColour(MCSC_TRAILINGTEXT, m_calendarControlPalette.PaletteTextColour());
                 ::InvalidateRect(calendar, nullptr, TRUE);
+                // DTN_DROPDOWN can arrive before Windows has completed
+                // the popup's layout. Defer size and accent changes until
+                // the real popup is visible; a closed/replaced child is ignored.
+                CallAfter([this, calendar] {
+                    if (!GetHWND() || !::IsWindow(calendar) || !::IsWindowVisible(calendar)
+                        || reinterpret_cast<HWND>(::SendMessageW(GetHWND(), DTM_GETMONTHCAL, 0, 0)) != calendar)
+                        return;
+                    fitVisibleCalendar(calendar, FromDIP(6));
+                    if (!::IsWindow(calendar))
+                        return;
+                    DWORD_PTR old{};
+                    if (!::GetWindowSubclass(calendar, calendarAccentProc, 1, &old)) {
+                        auto accent = std::make_unique<CalendarAccent>(CalendarAccent{
+                            mmNativePalette::RGBColour(m_calendarControlPalette.PaletteFieldColour()),
+                            RGB(255, 255, 255)
+                        });
+                        if (::SetWindowSubclass(calendar, calendarAccentProc, 1,
+                            reinterpret_cast<DWORD_PTR>(accent.get())))
+                            accent.release();
+                    }
+                    ::InvalidateRect(calendar, nullptr, TRUE);
+                });
             }
         }
         // Never consume or synthesise native date notifications.

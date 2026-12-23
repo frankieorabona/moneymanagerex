@@ -494,7 +494,7 @@ void mmTagTextCtrl::ApplyInputPalette()
     textCtrl_->StyleSetForeground(0, fg);
     textCtrl_->SetCaretForeground(fg);
     // Style 1 denotes validated tags. Do not change its semantic colours.
-    btn_dropdown_->SetBackgroundColour(enabled ? m_palette.PaletteButtonColour() : bg);
+    btn_dropdown_->SetBackgroundColour(bg);
     textCtrl_->Refresh();
     btn_dropdown_->Refresh();
     Refresh();
@@ -1003,10 +1003,18 @@ void mmTagTextCtrl::OnPaintButton(wxPaintEvent& )
         const bool buttonHot = rect.Contains(btn_dropdown_->ScreenToClient(wxGetMousePosition()));
         const wxColour frame = m_palette.FrameColour(enabled, focused, hot);
         const wxColour& bg = !enabled ? m_palette.PaletteFieldColour(false)
-            : buttonHot || popupWindow_->IsShown() ? m_palette.PaletteSelectionColour() : m_palette.PaletteButtonColour();
+            : buttonHot || popupWindow_->IsShown() ? m_palette.PaletteSelectionColour() : m_palette.PaletteFieldColour();
         dc.SetBrush(wxBrush(bg));
-        dc.SetPen(wxPen(frame));
+        dc.SetPen(*wxTRANSPARENT_PEN);
         dc.DrawRectangle(rect);
+        // Share the outer field frame: do not draw a vertical divider
+        // between the editable tag text and its drop button.
+        dc.SetPen(wxPen(frame));
+        if (rect.width > 0 && rect.height > 0) {
+            dc.DrawLine(0, 0, rect.width, 0);
+            dc.DrawLine(rect.width - 1, 0, rect.width - 1, rect.height);
+            dc.DrawLine(0, rect.height - 1, rect.width, rect.height - 1);
+        }
         dc.SetPen(wxPen(m_palette.PaletteTextColour(enabled)));
         const int half = wxMin(FromDIP(4), rect.width / 2 - 2);
         if (half > 1) {

@@ -22,6 +22,7 @@
 
 #include "_ListBase.h"
 #include "util/mmMenuPalette.h"
+#include "util/mmNativePaletteChrome.h"
 
 #include "base/mmUserColor.h"
 #include "util/mmImage.h"
@@ -62,6 +63,10 @@ ListBase::ListBase(wxWindow* parent_win, wxWindowID win_id) :
 {
     SetWindowStyle(GetWindowStyle() | wxBORDER_NONE);
     mmThemeAutoColour(this);
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    const mmComboBoxPalette palette(true, false, true);
+    mmNativePalette::ApplyScrollbars(*this, palette);
+#endif
 }
 
 ListBase::~ListBase()
@@ -82,6 +87,11 @@ void ListBase::createColumns()
         }
     }
     updateSortIcon();
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    const mmComboBoxPalette palette(true, false, true);
+    if (palette.UsesComboPalette())
+        SetHeaderAttr(wxItemAttr(palette.PaletteTextColour(), palette.PaletteButtonColour(), wxNullFont));
+#endif
     m_hasExpandableCols = c_expandable_col_ids.size() > 0;
 
     if (m_hasExpandableCols) {

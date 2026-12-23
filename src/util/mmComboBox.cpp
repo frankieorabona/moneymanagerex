@@ -347,10 +347,15 @@ void mmComboBoxPalette::PaintPaletteButton(wxChoice& control, WXUINT msg, WXWPAR
     if (!hwnd || !::GetComboBoxInfo(hwnd, &info))
         return;
 
-    RECT rect = info.rcButton;
-    // Leave the native focus/border frame surrounding the control intact.
-    ::InflateRect(&rect, -1, -1);
-    if (::IsRectEmpty(&rect))
+    RECT rect = info.rcButton, client{};
+    if (!::GetClientRect(hwnd, &client))
+        return;
+    // Repaint the entire button edge, including the small native gap
+    // between the edit/item and the arrow. Never enter the text/item area.
+    if (info.rcItem.right > client.left && info.rcItem.right <= rect.left
+        && rect.left - info.rcItem.right <= control.FromDIP(8))
+        rect.left = info.rcItem.right;
+    if (!::IntersectRect(&rect, &rect, &client) || ::IsRectEmpty(&rect))
         return;
 
     const bool enabled = control.IsEnabled();
@@ -358,7 +363,7 @@ void mmComboBoxPalette::PaintPaletteButton(wxChoice& control, WXUINT msg, WXWPAR
     const bool hot = enabled && ::GetCursorPos(&cursor) && ::ScreenToClient(hwnd, &cursor)
         && ::PtInRect(&info.rcButton, cursor);
     const bool dropped = enabled && ::SendMessageW(hwnd, CB_GETDROPPEDSTATE, 0, 0);
-    const wxColour& bg = !enabled ? m_disabled : (hot || dropped) ? m_selected : m_button;
+    const wxColour& bg = !enabled ? m_disabled : (hot || dropped) ? m_selected : m_field;
     const wxColour& fg = enabled ? m_text : m_disabledText;
 
     HDC dc = msg == WM_PRINTCLIENT ? reinterpret_cast<HDC>(wParam) : ::GetDC(hwnd);
@@ -367,13 +372,12 @@ void mmComboBoxPalette::PaintPaletteButton(wxChoice& control, WXUINT msg, WXWPAR
     const int saved = ::SaveDC(dc);
     if (saved) {
         paletteFill(dc, rect, bg);
-        RECT line = rect;
-        line.right = line.left + 1;
-        paletteFill(dc, line, m_border);
-
-        const int x = (rect.left + rect.right) / 2;
-        const int y = (rect.top + rect.bottom) / 2;
-        const int half = wxMin(control.FromDIP(4), static_cast<int>((rect.right - rect.left - 2) / 2));
+        // The idle arrow area uses the same fill as the field. Its
+        // position still comes from the original native button rectangle.
+        const int x = (info.rcButton.left + info.rcButton.right) / 2;
+        const int y = (info.rcButton.top + info.rcButton.bottom) / 2;
+        const int half = wxMin(control.FromDIP(4),
+            static_cast<int>((info.rcButton.right - info.rcButton.left - 2) / 2));
         if (half > 1) {
             HPEN pen = ::CreatePen(PS_SOLID, wxMax(1, control.FromDIP(1)), paletteRGB(fg));
             if (pen) {

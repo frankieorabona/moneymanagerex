@@ -24,6 +24,7 @@
 
 #include "mmFrame.h"
 #include "util/mmMenuPalette.h"
+#include "util/mmNativePaletteChrome.h"
 
 #include "base/_defs.h"
 #include <stack>
@@ -321,8 +322,28 @@ mmFrame::mmFrame(
     createToolBar();
 
 #if wxUSE_STATUSBAR
-    CreateStatusBar();
-    mmImage::themeMetaColour(GetStatusBar(), mmImage::COLOR_LISTPANEL);
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0) && wxUSE_NATIVE_STATUSBAR
+    // wxWidgets can create its generic status bar on Windows. Use its
+    // supported factory switch only during this one creation.
+    const mmComboBoxPalette statusPalette(true, false, true);
+    const bool nativeStatusBar = wxFrame::UsesNativeStatusBar();
+    if (statusPalette.UsesComboPalette()) {
+        wxFrame::UseNativeStatusBar(false);
+        CreateStatusBar();
+        wxFrame::UseNativeStatusBar(nativeStatusBar);
+        if (auto* bar = GetStatusBar()) {
+            const int style = wxSB_FLAT;
+            bar->SetStatusStyles(1, &style);
+            bar->SetThemeEnabled(false);
+            bar->SetBackgroundColour(statusPalette.PalettePopupColour());
+            bar->SetForegroundColour(statusPalette.PaletteTextColour());
+        }
+    } else
+#endif
+    {
+        CreateStatusBar();
+        mmImage::themeMetaColour(GetStatusBar(), mmImage::COLOR_LISTPANEL);
+    }
 #endif // wxUSE_STATUSBAR
     m_recentFiles = new mmFileHistory(); // TODO Max files
     m_recentFiles->SetMenuPathStyle(wxFH_PATH_SHOW_ALWAYS);
@@ -355,6 +376,19 @@ mmFrame::mmFrame(
     m_mgr.GetArtProvider()->SetColour(wxAUI_DOCKART_BORDER_COLOUR, mmImage::themeMetaColour(mmImage::COLOR_LISTPANEL));
     m_mgr.GetArtProvider()->SetMetric(16, 0);
     m_mgr.GetArtProvider()->SetMetric(3, 1);
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    const mmComboBoxPalette dockPalette(true, false, true);
+    if (dockPalette.UsesComboPalette()) {
+        auto* art = m_mgr.GetArtProvider();
+        art->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_COLOUR, dockPalette.PaletteButtonColour());
+        art->SetColour(wxAUI_DOCKART_INACTIVE_CAPTION_COLOUR, dockPalette.PaletteFieldColour());
+        art->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_TEXT_COLOUR, dockPalette.PaletteTextColour());
+        art->SetColour(wxAUI_DOCKART_INACTIVE_CAPTION_TEXT_COLOUR, dockPalette.PaletteTextColour());
+        art->SetColour(wxAUI_DOCKART_SASH_COLOUR, dockPalette.PalettePopupColour());
+        art->SetColour(wxAUI_DOCKART_BORDER_COLOUR, dockPalette.PalettePopupColour());
+        art->SetMetric(wxAUI_DOCKART_GRADIENT_TYPE, wxAUI_GRADIENT_NONE);
+    }
+#endif
 
     // "commit" all changes made to wxAuiManager
     m_mgr.GetPane("Navigation").Caption(_t("Navigator"));
@@ -852,14 +886,23 @@ void mmFrame::menuPrintingEnable(bool enable)
 
 void mmFrame::createControls()
 {
+    long navStyle = wxTR_SINGLE | wxTR_HAS_BUTTONS | wxTR_NO_LINES
+        | wxTR_TWIST_BUTTONS | wxTR_HIDE_ROOT | wxTR_LINES_AT_ROOT;
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    const mmComboBoxPalette navPalette(true, false, true);
+    if (navPalette.UsesComboPalette())
+        navStyle |= wxBORDER_NONE;
+#endif
     m_nav_tree_ctrl = new wxTreeCtrl(
-        this, ID_NAVTREECTRL, wxDefaultPosition, wxDefaultSize,
-        wxTR_SINGLE | wxTR_HAS_BUTTONS | wxTR_NO_LINES | wxTR_TWIST_BUTTONS | wxTR_HIDE_ROOT | wxTR_LINES_AT_ROOT
+        this, ID_NAVTREECTRL, wxDefaultPosition, wxDefaultSize, navStyle
     );
 
     m_nav_tree_ctrl->SetMinSize(wxSize(100, 100));
     mmImage::themeMetaColour(m_nav_tree_ctrl, mmImage::COLOR_NAVPANEL);
     mmImage::themeMetaColour(m_nav_tree_ctrl, mmImage::COLOR_NAVPANEL_FONT, true);
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
+    mmNativePalette::ApplyScrollbars(*m_nav_tree_ctrl, navPalette);
+#endif
 
     const auto navIconSize = PrefModel::instance().getNavigationIconSize();
     //m_nav_tree_ctrl->SetImages(mmImage::navtree_bitmapBundle_a(navIconSize));
