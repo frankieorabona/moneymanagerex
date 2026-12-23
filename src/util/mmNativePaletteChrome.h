@@ -2,8 +2,9 @@
 
 #include "mmComboBoxPalette.h"
 
-// Scoped, presentation-only Windows chrome. Never replace a native control
-// or intercept its input, scroll commands, focus or accessibility.
+// Scoped, presentation-only Windows chrome. Native scrollbars deliberately
+// retain their system renderer: painting over them fought the native tracking
+// loop and produced two competing appearances.
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
 #include <wx/msw/wrapwin.h>
 #include <commctrl.h>
@@ -33,9 +34,6 @@ inline void RequestRoundedPopup(HWND hwnd)
     using SetAttribute = HRESULT (WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
     const auto set = reinterpret_cast<SetAttribute>(::GetProcAddress(dwm, "DwmSetWindowAttribute"));
     if (set) {
-        // DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUNDSMALL = 3;
-        // DWMWA_BORDER_COLOR = 34, DWMWA_COLOR_NONE = 0xFFFFFFFE.
-        // Numeric values keep this build compatible with older SDK headers.
         const DWORD corners = 3;
         const COLORREF noBorder = 0xFFFFFFFE;
         set(hwnd, 33, &corners, sizeof(corners));
@@ -44,168 +42,214 @@ inline void RequestRoundedPopup(HWND hwnd)
     ::FreeLibrary(dwm);
 }
 
-struct ScrollColours
+// The DWM border preference doesn't suppress a frame drawn by the native
+// menu window itself. Recolour only that existing non-client strip. Keep the
+// native popup shape, shadow, hit testing and menu loop intact.
+inline void PaintPopupFrame(HWND hwnd, COLORREF colour)
 {
-    COLORREF track, thumb, hot, text, disabled;
-};
-
-inline bool ScrollRect(HWND hwnd, LONG object, bool vertical, SCROLLBARINFO& info,
-    RECT& rect)
-{
-    info = {};
-    info.cbSize = sizeof(info);
-    if (!::GetScrollBarInfo(hwnd, object, &info)
-        || (info.rgstate[0] & (STATE_SYSTEM_INVISIBLE | STATE_SYSTEM_OFFSCREEN)))
-        return false;
-
-    RECT window{}, client{}, overlap{};
-    POINT origin{};
-    if (!::GetWindowRect(hwnd, &window) || !::GetClientRect(hwnd, &client)
-        || !::ClientToScreen(hwnd, &origin))
-        return false;
-    ::OffsetRect(&client, origin.x, origin.y);
-
-    const RECT& screen = info.rcScrollBar;
-    // Some controls implement their own client-area scrollbars. Never cover
-    // those or any other content. Accept only a genuine non-client scrollbar.
-    if (::IsRectEmpty(&screen) || screen.left < window.left || screen.top < window.top
-        || screen.right > window.right || screen.bottom > window.bottom
-        || ::IntersectRect(&overlap, &client, &screen))
-        return false;
-    rect = screen;
-    ::OffsetRect(&rect, -window.left, -window.top);
-    const LONG length = vertical ? rect.bottom - rect.top : rect.right - rect.left;
-    const LONG width = vertical ? rect.right - rect.left : rect.bottom - rect.top;
-    return width >= 6 && info.dxyLineButton > 0 && length >= info.dxyLineButton * 2;
+    RECT window{}, client{};
+    POINT p{};
+    if (!::IsWindowVisible(hwnd) || !::GetWindowRect(hwnd, &window)
+        || !::GetClientRect(hwnd, &client) || !::ClientToScreen(hwnd, &p))
+        return;
+    const LONG width = window.right - window.left, height = window.bottom - window.top;
+    ::OffsetRect(&client, p.x - window.left, p.y - window.top);
+    if (client.left < 0 || client.top < 0 || client.right > width || client.bottom > height
+        || ::IsRectEmpty(&client))
+        return;
+    // Ignore unexpected wide non-client regions (e.g. a scrollbar or an
+    // unrelated native style); this is just a narrow popup frame.
+    if (client.left > 8 || client.top > 8 || width - client.right > 8
+        || height - client.bottom > 8)
+        return;
+    HDC dc = ::GetWindowDC(hwnd);
+    if (!dc)
+        return;
+    const int saved = ::SaveDC(dc);
+    if (saved) {
+        ::ExcludeClipRect(dc, client.left, client.top, client.right, client.bottom);
+        // Respect the OS's clip region; never change the actual window region.
+        const RECT bounds{0, 0, width, height};
+        Fill(dc, bounds, colour);
+        ::RestoreDC(dc, saved);
+    }
+    ::ReleaseDC(hwnd, dc);
 }
 
-inline void DrawScrollbar(HWND hwnd, HDC dc, const ScrollColours& colour, bool vertical)
+inline LRESULT CALLBACK PopupFrameProc(HWND hwnd, UINT msg, WPARAM wParam,
+    LPARAM lParam, UINT_PTR id, DWORD_PTR data)
 {
-    SCROLLBARINFO info{};
+    if (msg == WM_NCDESTROY) {
+        ::RemoveWindowSubclass(hwnd, PopupFrameProc, id);
+        return ::DefSubclassProc(hwnd, msg, wParam, lParam);
+    }
+    if (msg != WM_NCPAINT && msg != WM_PAINT)
+        return ::DefSubclassProc(hwnd, msg, wParam, lParam);
+    const LRESULT result = ::DefSubclassProc(hwnd, msg, wParam, lParam);
+    DWORD_PTR current{};
+    if (::IsWindow(hwnd) && ::GetWindowSubclass(hwnd, PopupFrameProc, id, &current))
+        PaintPopupFrame(hwnd, static_cast<COLORREF>(current));
+    return result;
+}
+
+inline void ApplyPopupFrame(HWND hwnd, COLORREF colour)
+{
+    RequestRoundedPopup(hwnd);
+    if (::SetWindowSubclass(hwnd, PopupFrameProc, 1, static_cast<DWORD_PTR>(colour)))
+        PaintPopupFrame(hwnd, colour);
+}
+
+// wxListCtrl::SetHeaderAttr sets the HDC's background colour but the themed
+// native header still paints the system background. Handle only the native
+// header's custom-draw notifications; the header itself continues to own
+// column dragging, sizing, click/keyboard notifications and layout.
+struct HeaderColours
+{
+    COLORREF background, foreground, hover, separator;
+};
+
+inline bool DrawHeaderItem(HWND header, const NMCUSTOMDRAW& draw, const HeaderColours& colours)
+{
     RECT rect{};
-    if (!ScrollRect(hwnd, vertical ? OBJID_VSCROLL : OBJID_HSCROLL, vertical, info, rect))
+    const int index = static_cast<int>(draw.dwItemSpec);
+    if (!::SendMessageW(header, HDM_GETITEMRECT, index, reinterpret_cast<LPARAM>(&rect))
+        || ::IsRectEmpty(&rect))
+        return false;
+    wchar_t text[1024]{};
+    HDITEMW item{};
+    item.mask = HDI_TEXT | HDI_FORMAT | HDI_IMAGE;
+    item.pszText = text;
+    item.cchTextMax = static_cast<int>(sizeof(text) / sizeof(text[0]));
+    if (!::SendMessageW(header, HDM_GETITEMW, index, reinterpret_cast<LPARAM>(&item))
+        || (item.fmt & (HDF_OWNERDRAW | HDF_BITMAP)))
+        return false;
+
+    HDC dc = draw.hdc;
+    const int saved = ::SaveDC(dc);
+    if (!saved)
+        return false;
+    ::IntersectClipRect(dc, rect.left, rect.top, rect.right, rect.bottom);
+    const bool active = (draw.uItemState & (CDIS_HOT | CDIS_SELECTED)) != 0;
+    Fill(dc, rect, active ? colours.hover : colours.background);
+    const RECT right{rect.right - 1, rect.top, rect.right, rect.bottom};
+    const RECT bottom{rect.left, rect.bottom - 1, rect.right, rect.bottom};
+    Fill(dc, right, colours.separator);
+    Fill(dc, bottom, colours.separator);
+
+    const LONG margin = wxMax(3L, (rect.bottom - rect.top) / 5);
+    RECT content = rect;
+    content.left += margin;
+    content.right -= margin;
+    // Preserve the actual sort image installed by ListBase::updateSortIcon.
+    // Header image indices are native, not reconstructed from app state.
+    if ((item.fmt & HDF_IMAGE) && item.iImage >= 0) {
+        const auto images = reinterpret_cast<HIMAGELIST>(::SendMessageW(header, HDM_GETIMAGELIST, 0, 0));
+        int iw{}, ih{};
+        if (images && ::ImageList_GetIconSize(images, &iw, &ih)
+            && content.right - content.left >= iw + margin) {
+            const bool imageRight = (item.fmt & HDF_BITMAP_ON_RIGHT) != 0;
+            const int x = imageRight ? content.right - iw : content.left;
+            ::ImageList_Draw(images, item.iImage, dc, x,
+                (rect.top + rect.bottom - ih) / 2, ILD_TRANSPARENT);
+            if (imageRight) content.right -= iw + margin;
+            else content.left += iw + margin;
+        }
+    }
+    if ((item.fmt & (HDF_SORTUP | HDF_SORTDOWN)) && content.right - content.left > 11) {
+        const LONG x = content.right - 4, y = (rect.top + rect.bottom) / 2;
+        const LONG d = (item.fmt & HDF_SORTUP) ? -1 : 1;
+        ::SelectObject(dc, ::GetStockObject(DC_PEN));
+        ::SetDCPenColor(dc, colours.foreground);
+        ::MoveToEx(dc, x - 3, y - d * 2, nullptr);
+        ::LineTo(dc, x, y + d * 2);
+        ::LineTo(dc, x + 3, y - d * 2);
+        content.right -= 11;
+    }
+    if (!::IsRectEmpty(&content)) {
+        const auto font = reinterpret_cast<HFONT>(::SendMessageW(header, WM_GETFONT, 0, 0));
+        if (font) ::SelectObject(dc, font);
+        ::SetTextColor(dc, colours.foreground);
+        ::SetBkMode(dc, TRANSPARENT);
+        const UINT alignment = (item.fmt & HDF_JUSTIFYMASK) == HDF_RIGHT ? DT_RIGHT
+            : (item.fmt & HDF_JUSTIFYMASK) == HDF_CENTER ? DT_CENTER : DT_LEFT;
+        ::DrawTextW(dc, text, -1, &content,
+            DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX | alignment);
+    }
+    ::RestoreDC(dc, saved);
+    return true;
+}
+
+inline void DrawHeaderRemainder(HWND header, HDC dc, COLORREF colour)
+{
+    RECT client{};
+    if (!::GetClientRect(header, &client))
         return;
     const int saved = ::SaveDC(dc);
     if (!saved)
         return;
-    ::IntersectClipRect(dc, rect.left, rect.top, rect.right, rect.bottom);
-    Fill(dc, rect, colour.track);
-
-    const LONG length = vertical ? rect.bottom - rect.top : rect.right - rect.left;
-    const LONG width = vertical ? rect.right - rect.left : rect.bottom - rect.top;
-    const LONG end = info.dxyLineButton;
-    const LONG startThumb = info.xyThumbTop, endThumb = info.xyThumbBottom;
-    const bool disabled = !::IsWindowEnabled(hwnd) || (info.rgstate[0] & STATE_SYSTEM_UNAVAILABLE);
-    const auto active = [](DWORD state) {
-        return (state & (STATE_SYSTEM_PRESSED | STATE_SYSTEM_HOTTRACKED)) != 0;
-    };
-    if (!disabled && startThumb >= end && endThumb <= length - end && endThumb > startThumb
-        && !(info.rgstate[3] & (STATE_SYSTEM_INVISIBLE | STATE_SYSTEM_UNAVAILABLE))) {
-        RECT thumb = rect;
-        if (vertical) {
-            thumb.top += startThumb;
-            thumb.bottom = rect.top + endThumb;
-            ::InflateRect(&thumb, -wxMax(1L, width / 5), 0);
-        } else {
-            thumb.left += startThumb;
-            thumb.right = rect.left + endThumb;
-            ::InflateRect(&thumb, 0, -wxMax(1L, width / 5));
-        }
-        if (!::IsRectEmpty(&thumb)) {
-            const COLORREF shade = active(info.rgstate[3]) ? colour.hot : colour.thumb;
-            ::SelectObject(dc, ::GetStockObject(DC_BRUSH));
-            ::SelectObject(dc, ::GetStockObject(DC_PEN));
-            ::SetDCBrushColor(dc, shade);
-            ::SetDCPenColor(dc, shade);
-            const int diameter = wxMax(2L, width / 2);
-            ::RoundRect(dc, thumb.left, thumb.top, thumb.right, thumb.bottom, diameter, diameter);
-        }
+    const int count = static_cast<int>(::SendMessageW(header, HDM_GETITEMCOUNT, 0, 0));
+    for (int i = 0; i < count; ++i) {
+        RECT rect{};
+        if (::SendMessageW(header, HDM_GETITEMRECT, i, reinterpret_cast<LPARAM>(&rect)))
+            ::ExcludeClipRect(dc, rect.left, rect.top, rect.right, rect.bottom);
     }
-
-    // Keep native end-button positions and disabled state visually apparent.
-    for (int last = 0; last < 2; ++last) {
-        RECT button = rect;
-        if (vertical) {
-            if (last) button.top = button.bottom - end;
-            else button.bottom = button.top + end;
-        } else {
-            if (last) button.left = button.right - end;
-            else button.right = button.left + end;
-        }
-        const DWORD state = info.rgstate[last ? 5 : 1];
-        const bool available = !disabled && !(state & STATE_SYSTEM_UNAVAILABLE);
-        if (available && active(state))
-            Fill(dc, button, colour.thumb);
-        const LONG x = (button.left + button.right) / 2;
-        const LONG y = (button.top + button.bottom) / 2;
-        const LONG r = wxMax(1L, wxMin(width, end) / 4);
-        const LONG d = last ? 1 : -1;
-        const COLORREF line = available ? colour.text : colour.disabled;
-        ::SelectObject(dc, ::GetStockObject(DC_PEN));
-        ::SetDCPenColor(dc, line);
-        if (vertical) {
-            ::MoveToEx(dc, x-r, y-d*r/2, nullptr);
-            ::LineTo(dc, x, y+d*r/2);
-            ::LineTo(dc, x+r, y-d*r/2);
-        } else {
-            ::MoveToEx(dc, x-d*r/2, y-r, nullptr);
-            ::LineTo(dc, x+d*r/2, y);
-            ::LineTo(dc, x-d*r/2, y+r);
-        }
-    }
+    Fill(dc, client, colour);
     ::RestoreDC(dc, saved);
 }
 
-inline LRESULT CALLBACK ScrollbarProc(HWND hwnd, UINT msg, WPARAM wParam,
+inline LRESULT CALLBACK ListHeaderProc(HWND hwnd, UINT msg, WPARAM wParam,
     LPARAM lParam, UINT_PTR id, DWORD_PTR data)
 {
     if (msg == WM_NCDESTROY) {
-        ::RemoveWindowSubclass(hwnd, ScrollbarProc, id);
-        delete reinterpret_cast<ScrollColours*>(data);
+        ::RemoveWindowSubclass(hwnd, ListHeaderProc, id);
+        delete reinterpret_cast<HeaderColours*>(data);
         return ::DefSubclassProc(hwnd, msg, wParam, lParam);
     }
-
-    const bool paint = msg == WM_NCPAINT || msg == WM_PAINT || msg == WM_HSCROLL
-        || msg == WM_VSCROLL || msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL
-        || msg == WM_NCMOUSEMOVE || msg == WM_NCLBUTTONUP || msg == WM_KEYUP
-        || msg == WM_SIZE || msg == WM_ENABLE;
-    if (!paint)
-        return ::DefSubclassProc(hwnd, msg, wParam, lParam);
-    const ScrollColours colour = *reinterpret_cast<const ScrollColours*>(data);
-    const LRESULT result = ::DefSubclassProc(hwnd, msg, wParam, lParam);
-
-    DWORD_PTR current{};
-    if (!::IsWindow(hwnd) || !::IsWindowVisible(hwnd)
-        || !::GetWindowSubclass(hwnd, ScrollbarProc, id, &current) || current != data)
-        return result;
-    const LONG_PTR style = ::GetWindowLongPtrW(hwnd, GWL_STYLE);
-    if (!(style & (WS_VSCROLL | WS_HSCROLL)) || (::GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_LAYOUTRTL))
-        return result;
-    if (HDC dc = ::GetWindowDC(hwnd)) {
-        if (style & WS_VSCROLL) DrawScrollbar(hwnd, dc, colour, true);
-        if (style & WS_HSCROLL) DrawScrollbar(hwnd, dc, colour, false);
-        ::ReleaseDC(hwnd, dc);
+    if (msg == WM_NOTIFY && lParam) {
+        const auto* notification = reinterpret_cast<const NMHDR*>(lParam);
+        const auto header = reinterpret_cast<HWND>(::SendMessageW(hwnd, LVM_GETHEADER, 0, 0));
+        if (header && notification->hwndFrom == header && notification->code == NM_CUSTOMDRAW) {
+            const auto& draw = *reinterpret_cast<const NMCUSTOMDRAW*>(lParam);
+            const auto& colours = *reinterpret_cast<const HeaderColours*>(data);
+            switch (draw.dwDrawStage) {
+                case CDDS_PREPAINT:
+                    return CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
+                case CDDS_ITEMPREPAINT:
+                    if (DrawHeaderItem(header, draw, colours))
+                        return CDRF_SKIPDEFAULT;
+                    break;
+                case CDDS_POSTPAINT:
+                    DrawHeaderRemainder(header, draw.hdc, colours.background);
+                    return CDRF_DODEFAULT;
+                default:
+                    break;
+            }
+        }
     }
-    return result;
+    return ::DefSubclassProc(hwnd, msg, wParam, lParam);
 }
 
-inline void ApplyScrollbars(wxWindow& window, const mmComboBoxPalette& palette)
+inline void ApplyListHeader(wxWindow& list, const mmComboBoxPalette& palette)
 {
     if (!palette.UsesComboPalette())
         return;
-    const HWND hwnd = window.GetHWND();
-    DWORD_PTR existing{};
-    if (!hwnd || ::GetWindowSubclass(hwnd, ScrollbarProc, 1, &existing))
+    const HWND hwnd = list.GetHWND();
+    if (!hwnd)
         return;
-    auto colours = std::make_unique<ScrollColours>(ScrollColours{
-        RGBColour(palette.PalettePopupColour()),
-        RGBColour(palette.FrameColour(true, false, true)),
-        RGBColour(palette.FrameColour(true, true, false)),
+    const auto header = reinterpret_cast<HWND>(::SendMessageW(hwnd, LVM_GETHEADER, 0, 0));
+    DWORD_PTR existing{};
+    if (!header || ::GetWindowSubclass(hwnd, ListHeaderProc, 1, &existing))
+        return;
+    auto colours = std::make_unique<HeaderColours>(HeaderColours{
+        RGBColour(palette.PaletteButtonColour()),
         RGBColour(palette.PaletteTextColour()),
-        RGBColour(palette.PaletteTextColour(false))
+        RGBColour(palette.PaletteSelectionColour()),
+        RGBColour(palette.FrameColour(true, false, false))
     });
-    if (::SetWindowSubclass(hwnd, ScrollbarProc, 1, reinterpret_cast<DWORD_PTR>(colours.get())))
+    if (::SetWindowSubclass(hwnd, ListHeaderProc, 1, reinterpret_cast<DWORD_PTR>(colours.get()))) {
         colours.release();
+        ::InvalidateRect(header, nullptr, TRUE);
+    }
 }
 }
 #endif

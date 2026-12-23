@@ -321,6 +321,34 @@ void mmComboBoxPalette::PaintPaletteFrame(wxWindow& control, bool combo) const
         return;
     const int saved = ::SaveDC(dc);
     if (saved) {
+        if (combo) {
+            // The themed combo can draw a second inset grey outline wholly
+            // inside its client area. Paint only the chrome around the
+            // native item/edit and button rectangles, not their contents.
+            COMBOBOXINFO info{};
+            info.cbSize = sizeof(info);
+            if (::GetComboBoxInfo(hwnd, &info) && !::IsRectEmpty(&info.rcItem)
+                && !::IsRectEmpty(&info.rcButton)
+                && info.rcItem.left >= client.left && info.rcItem.top >= client.top
+                && info.rcItem.right <= client.right && info.rcItem.bottom <= client.bottom
+                && info.rcButton.left >= client.left && info.rcButton.top >= client.top
+                && info.rcButton.right <= client.right && info.rcButton.bottom <= client.bottom) {
+                const int inner = ::SaveDC(dc);
+                if (inner) {
+                    const LONG dx = clientOrigin.x - window.left;
+                    const LONG dy = clientOrigin.y - window.top;
+                    ::ExcludeClipRect(dc, info.rcItem.left + dx, info.rcItem.top + dy,
+                        info.rcItem.right + dx, info.rcItem.bottom + dy);
+                    ::ExcludeClipRect(dc, info.rcButton.left + dx, info.rcButton.top + dy,
+                        info.rcButton.right + dx, info.rcButton.bottom + dy);
+                    // The button renderer may also have painted its gap.
+                    // Filling it with the same idle field colour is seamless.
+                    RECT band{dx, dy, dx + client.right, dy + client.bottom};
+                    paletteFill(dc, band, PaletteFieldColour(control.IsEnabled()));
+                    ::RestoreDC(dc, inner);
+                }
+            }
+        }
         const RECT top = { 0, 0, width, thickness };
         const RECT bottom = { 0, height - thickness, width, height };
         const RECT left = { 0, thickness, thickness, height - thickness };

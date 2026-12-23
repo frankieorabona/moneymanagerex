@@ -24,7 +24,6 @@
 
 #include "mmFrame.h"
 #include "util/mmMenuPalette.h"
-#include "util/mmNativePaletteChrome.h"
 
 #include "base/_defs.h"
 #include <stack>
@@ -900,9 +899,6 @@ void mmFrame::createControls()
     m_nav_tree_ctrl->SetMinSize(wxSize(100, 100));
     mmImage::themeMetaColour(m_nav_tree_ctrl, mmImage::COLOR_NAVPANEL);
     mmImage::themeMetaColour(m_nav_tree_ctrl, mmImage::COLOR_NAVPANEL_FONT, true);
-#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
-    mmNativePalette::ApplyScrollbars(*m_nav_tree_ctrl, navPalette);
-#endif
 
     const auto navIconSize = PrefModel::instance().getNavigationIconSize();
     //m_nav_tree_ctrl->SetImages(mmImage::navtree_bitmapBundle_a(navIconSize));

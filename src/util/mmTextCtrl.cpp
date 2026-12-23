@@ -19,7 +19,6 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 #include "_simple.h"
 #include "mmTextCtrl.h"
-#include "mmNativePaletteChrome.h"
 #include <wx/log.h>
 #include <wx/richtooltip.h>
 #include <LuaGlue/LuaGlue.h>
@@ -33,10 +32,6 @@ void mmPaletteTextCtrl::EnableInputPalette()
 {
     m_palette = mmComboBoxPalette(true, true);
     ApplyInputPalette();
-#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
-    if (HasFlag(wxTE_MULTILINE))
-        mmNativePalette::ApplyScrollbars(*this, m_palette);
-#endif
 }
 
 void mmPaletteTextCtrl::ApplyInputPalette()

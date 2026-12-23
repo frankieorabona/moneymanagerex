@@ -11,18 +11,18 @@
 #include <wx/dc.h>
 #include <wx/msw/wrapwin.h>
 #include <wx/bmpbndl.h>
-#include <set>
+#include <map>
 
 // Native menu popups retain their HWND, native menu loop and hit testing.
 // Ask DWM for small corners and no frame only on our registered HMENUs.
 class mmPalettePopupChrome
 {
 public:
-    static void Add(HMENU menu)
+    static void Add(HMENU menu, COLORREF colour)
     {
         if (!menu)
             return;
-        s_menus.insert(menu);
+        s_menus[menu] = colour;
         if (!s_hook)
             s_hook = ::SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW,
                 nullptr, OnPopupShown, ::GetCurrentProcessId(), ::GetCurrentThreadId(),
@@ -55,8 +55,11 @@ private:
             return TRUE;
         MENUBARINFO info{};
         info.cbSize = sizeof(info);
-        if (::GetMenuBarInfo(hwnd, OBJID_CLIENT, 0, &info) && s_menus.count(info.hMenu))
-            mmNativePalette::RequestRoundedPopup(hwnd);
+        if (::GetMenuBarInfo(hwnd, OBJID_CLIENT, 0, &info)) {
+            const auto menu = s_menus.find(info.hMenu);
+            if (menu != s_menus.end())
+                mmNativePalette::ApplyPopupFrame(hwnd, menu->second);
+        }
         return TRUE;
     }
 
@@ -73,7 +76,7 @@ private:
         }
     }
 
-    inline static thread_local std::set<HMENU> s_menus;
+    inline static thread_local std::map<HMENU, COLORREF> s_menus;
     inline static thread_local HWINEVENTHOOK s_hook = nullptr;
     inline static thread_local HWINEVENTHOOK s_popupHook = nullptr;
 };
@@ -134,7 +137,7 @@ public:
             ::DeleteObject(m_background);
             m_background = nullptr;
         } else {
-            mmPalettePopupChrome::Add(menu);
+            mmPalettePopupChrome::Add(menu, mmNativePalette::RGBColour(colour));
             m_registeredMenu = menu;
         }
     }

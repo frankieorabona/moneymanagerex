@@ -177,10 +177,10 @@ LRESULT CALLBACK calendarAccentProc(HWND hwnd, UINT msg, WPARAM wParam,
     return result;
 }
 
-void fitVisibleCalendar(HWND hwnd, int padding)
+void fitVisibleCalendar(HWND picker, HWND hwnd, int padding)
 {
     RECT minimum{}, client{}, bounds{};
-    if (!::IsWindowVisible(hwnd) || (::GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CHILD)
+    if (!::IsWindowVisible(hwnd)
         || ::SendMessageW(hwnd, MCM_GETCALENDARCOUNT, 0, 0) != 1
         || !::SendMessageW(hwnd, MCM_GETMINREQRECT, 0, reinterpret_cast<LPARAM>(&minimum))
         || !::GetClientRect(hwnd, &client) || !::GetWindowRect(hwnd, &bounds))
@@ -191,28 +191,75 @@ void fitVisibleCalendar(HWND hwnd, int padding)
     if (!(::GetWindowLongPtrW(hwnd, GWL_STYLE) & MCS_NOTODAY)) {
         const auto todayWidth = static_cast<LONG>(::SendMessageW(hwnd, MCM_GETMAXTODAYWIDTH, 0, 0));
         needWidth = wxMax(needWidth, todayWidth + padding);
+
+        // The native minimum/footer may still reflect the original themed
+        // popup layout, even though its font and non-themed rows now need
+        // extra space. Measure the actual last date row and footer font.
+        LONG dateBottom = 0;
+        for (int row = 0; row < 6; ++row) {
+            MCGRIDINFO cell{};
+            if (gridRect(hwnd, cell, MCGIP_CALENDARCELL, row, 0)
+                && !::IsRectEmpty(&cell.rc))
+                dateBottom = wxMax(dateBottom, cell.rc.bottom);
+        }
+        LONG textHeight = padding * 2;
+        if (HDC dc = ::GetDC(hwnd)) {
+            const int saved = ::SaveDC(dc);
+            if (saved) {
+                const auto font = reinterpret_cast<HFONT>(::SendMessageW(hwnd, WM_GETFONT, 0, 0));
+                if (font) ::SelectObject(dc, font);
+                TEXTMETRICW metrics{};
+                if (::GetTextMetricsW(dc, &metrics))
+                    textHeight = wxMax(textHeight, metrics.tmHeight + metrics.tmExternalLeading);
+                ::RestoreDC(dc, saved);
+            }
+            ::ReleaseDC(hwnd, dc);
+        }
         MCGRIDINFO footer{};
-        if (gridRect(hwnd, footer, MCGIP_FOOTER))
-            needHeight = wxMax(needHeight, footer.rc.bottom);
-        needHeight += padding;
+        if (gridRect(hwnd, footer, MCGIP_FOOTER)) {
+            needHeight = wxMax(needHeight, footer.rc.bottom + padding);
+            needHeight = wxMax(needHeight, footer.rc.top + textHeight + padding);
+        }
+        if (dateBottom > 0)
+            needHeight = wxMax(needHeight, dateBottom + textHeight + padding * 2);
     }
-    // Only grow by the missing space. Do not shrink, stretch the content
-    // into multiple months, or move an already correctly sized popup.
     const LONG growX = wxMax(0L, needWidth - width);
     const LONG growY = wxMax(0L, needHeight - height);
     if ((!growX && !growY) || growX > width / 2 || growY > height / 2)
         return;
-    const LONG targetW = bounds.right - bounds.left + growX;
-    const LONG targetH = bounds.bottom - bounds.top + growY;
+
+    // Some common-control versions use a separate owned popup containing
+    // the month calendar. Grow both only when the direct parent is a
+    // dedicated owned popup, never the main frame or a transaction dialog.
+    HWND popup = hwnd;
+    const bool child = (::GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CHILD) != 0;
+    RECT popupBounds = bounds;
+    if (child) {
+        popup = ::GetParent(hwnd);
+        const HWND mainRoot = ::GetAncestor(picker, GA_ROOT);
+        if (!popup || popup == mainRoot || popup == picker
+            || !(::GetWindowLongPtrW(popup, GWL_STYLE) & WS_POPUP)
+            || (::GetWindow(popup, GW_OWNER) != picker
+                && ::GetWindow(popup, GW_OWNER) != mainRoot)
+            || !::GetWindowRect(popup, &popupBounds))
+            return;
+    }
+    const LONG targetW = popupBounds.right - popupBounds.left + growX;
+    const LONG targetH = popupBounds.bottom - popupBounds.top + growY;
     MONITORINFO monitor{};
     monitor.cbSize = sizeof(monitor);
-    if (!::GetMonitorInfoW(::MonitorFromRect(&bounds, MONITOR_DEFAULTTONEAREST), &monitor)
+    if (!::GetMonitorInfoW(::MonitorFromRect(&popupBounds, MONITOR_DEFAULTTONEAREST), &monitor)
         || targetW > monitor.rcWork.right - monitor.rcWork.left
         || targetH > monitor.rcWork.bottom - monitor.rcWork.top)
         return;
-    const LONG x = wxMax(monitor.rcWork.left, wxMin(bounds.left, monitor.rcWork.right - targetW));
-    const LONG y = wxMax(monitor.rcWork.top, wxMin(bounds.top, monitor.rcWork.bottom - targetH));
-    ::SetWindowPos(hwnd, nullptr, x, y, targetW, targetH, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    const LONG x = wxMax(monitor.rcWork.left, wxMin(popupBounds.left, monitor.rcWork.right - targetW));
+    const LONG y = wxMax(monitor.rcWork.top, wxMin(popupBounds.top, monitor.rcWork.bottom - targetH));
+    if (::SetWindowPos(popup, nullptr, x, y, targetW, targetH,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER) && child && ::IsWindow(hwnd)) {
+        ::SetWindowPos(hwnd, nullptr, 0, 0, bounds.right - bounds.left + growX,
+            bounds.bottom - bounds.top + growY,
+            SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
 }
 
 class mmPaletteCalendarDate : public wxDatePickerCtrl
@@ -250,7 +297,7 @@ public:
                     if (!GetHWND() || !::IsWindow(calendar) || !::IsWindowVisible(calendar)
                         || reinterpret_cast<HWND>(::SendMessageW(GetHWND(), DTM_GETMONTHCAL, 0, 0)) != calendar)
                         return;
-                    fitVisibleCalendar(calendar, FromDIP(6));
+                    fitVisibleCalendar(GetHWND(), calendar, FromDIP(6));
                     if (!::IsWindow(calendar))
                         return;
                     DWORD_PTR old{};
