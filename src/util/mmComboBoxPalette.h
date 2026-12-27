@@ -20,10 +20,17 @@ public:
     const wxColour& PaletteTextColour(bool enabled = true) const { return enabled ? m_text : m_disabledText; }
     const wxColour& PalettePopupColour() const { return m_popup; }
     const wxColour& PaletteSelectionColour() const { return m_selected; }
+    const wxColour& PaletteInactiveSelectionColour() const { return m_inactiveSelection; }
+    const wxColour& PaletteHoverColour() const { return m_hover; }
+    bool UsesSelectionPalette() const { return m_enabled && m_explicitSelection; }
     const wxColour& PaletteButtonColour() const { return m_button; }
     wxColour FrameColour(bool enabled, bool focused, bool hot) const;
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
     bool UsesPaletteFrame() const { return m_enabled && m_customFrame; }
+    // An explicit, accessible header palette can opt in independently of
+    // combobox/action rendering. Themes without it retain their old path.
+    bool ResolveListHeaderColours(wxColour& background, wxColour& foreground,
+        wxColour& hover, wxColour& separator) const;
     void PaintPaletteFrame(wxWindow& control, bool combo) const;
     void RequestPaletteFrame(wxWindow& control, WXUINT msg) const;
 #endif
@@ -43,6 +50,8 @@ protected:
 private:
     bool m_enabled = false;
     bool m_customFrame = false;
+    bool m_explicitSelection = false;
+    wxColour m_inactiveSelection, m_hover;
     mutable bool m_frameHot = false;
     wxColour m_field, m_text, m_popup, m_selected, m_button, m_border,
         m_disabled, m_disabledText;
@@ -102,3 +111,7 @@ protected:
 
 // Return the existing native wxChoice unchanged unless opted in and supported.
 wxChoice* mmCreatePaletteChoice(wxWindow* parent, wxWindowID id);
+wxChoice* mmCreatePaletteChoice(wxWindow* parent, wxWindowID id,
+    const wxPoint& pos, const wxSize& size, const wxArrayString& choices);
+wxComboBox* mmCreatePaletteCombo(wxWindow* parent, wxWindowID id, const wxString& value,
+    const wxPoint& pos, const wxSize& size, const wxArrayString& choices);

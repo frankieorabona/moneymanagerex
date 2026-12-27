@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 *******************************************************/
 
 #include "mmImage.h"
+#include "mmNativeAppearance.h"
 
 #include <memory>
 #include <map>
@@ -225,6 +226,15 @@ const std::map<int, std::tuple<wxString, wxString, bool>> mmImage::metaDataTrans
     md[COLOR_GRM_SPECIAL]      = std::make_tuple("/colors/grm/special",          "#e70870ff", false);
     md[COLOR_TEXTCONTROL]      = std::make_tuple("/colors/textControl",         wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOX).GetAsString(wxC2S_HTML_SYNTAX), false);
     md[COLOR_TEXTCONTROL_FONT] = std::make_tuple("/colors/textControlFont",     wxSystemSettings::GetColour(wxSYS_COLOUR_LISTBOXTEXT).GetAsString(wxC2S_HTML_SYNTAX), false);
+    // Independent optional header palette. Missing values keep existing
+    // custom-header or native-system rendering, not a mandatory default.
+    md[COLOR_LISTHEADER]       = std::make_tuple("/colors/listHeader",          "", false);
+    md[COLOR_LISTHEADER_FONT]  = std::make_tuple("/colors/listHeaderFont",      "", false);
+    md[COLOR_LISTHEADER_HOVER] = std::make_tuple("/colors/listHeaderHover",     "", false);
+    md[COLOR_LISTHEADER_BORDER] = std::make_tuple("/colors/listHeaderBorder",    "", false);
+    md[COLOR_SELECTION_ACTIVE]   = std::make_tuple("/colors/selectionActive",      "", false);
+    md[COLOR_SELECTION_INACTIVE] = std::make_tuple("/colors/selectionInactive",    "", false);
+    md[COLOR_SELECTION_HOVER]    = std::make_tuple("/colors/selectionHover",       "", false);
 
     return md;
 };
@@ -294,8 +304,10 @@ int mmImage::getIconSizeIdx(const int iconSize)
 
 // Inspect the selected theme before initializing native Windows appearance.
 // Do not load icons, query system colours, or change settings during this check.
-bool mmImage::supportsNativeDarkMode()
+bool mmImage::supportsNativeDarkMode(bool* customNativePalette)
 {
+    if (customNativePalette)
+        *customNativePalette = false;
     const auto findTheme = [](const wxString& themeDir, const wxString& themeName) {
         if (!wxDir::Exists(themeDir))
             return wxString();
@@ -380,9 +392,13 @@ bool mmImage::supportsNativeDarkMode()
 
     // Theme authors may explicitly opt in (e.g. a dark-only theme) or opt out.
     // Older single-variant themes keep the previous MMEX appearance handling.
-    if (theme.HasMember("nativeDarkMode"))
-        return theme["nativeDarkMode"].IsBool() && theme["nativeDarkMode"].GetBool();
-    return hasDarkVariant;
+    const bool native = theme.HasMember("nativeDarkMode")
+        ? theme["nativeDarkMode"].IsBool() && theme["nativeDarkMode"].GetBool()
+        : hasDarkVariant;
+    if (native && customNativePalette && theme.HasMember("customNativePalette"))
+        *customNativePalette = theme["customNativePalette"].IsBool()
+            && theme["customNativePalette"].GetBool();
+    return native;
 }
 
 bool mmImage::processThemes(wxString themeDir, wxString myTheme, bool metaPhase)
@@ -677,6 +693,11 @@ void mmImage::loadTheme()
             exit(EXIT_FAILURE);
         }
     }
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0) && (!defined(wxUSE_DARK_MODE) || wxUSE_DARK_MODE)
+    const auto* nativePalette = Pointer("/theme/customNativePalette").Get(metaData_doc);
+    mmNativeAppearanceSettings::RefreshThemePalette(
+        nativePalette && nativePalette->IsBool() && nativePalette->GetBool());
+#endif
 }
 
 void mmImage::closeTheme()
