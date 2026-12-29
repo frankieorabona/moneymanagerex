@@ -272,7 +272,7 @@ bool OnInitImpl(mmApp* app)
         if (customNativePalette && appearance != wxApp::Appearance::Light
             && wxTopLevelWindows.empty()) {
             auto settings = std::make_unique<mmNativeAppearanceSettings>();
-            const int flags = appearance == wxApp::Appearance::Dark
+            const auto flags = appearance == wxApp::Appearance::Dark
                 ? wxApp::DarkMode_Always : wxApp::DarkMode_Auto;
             nativeAppearanceEnabled = app->MSWEnableDarkMode(flags, settings.get());
             if (nativeAppearanceEnabled)
