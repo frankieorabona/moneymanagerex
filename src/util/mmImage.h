@@ -80,6 +80,7 @@ public:
         COLOR_SELECTION_ACTIVE,
         COLOR_SELECTION_INACTIVE,
         COLOR_SELECTION_HOVER,
+        COLOR_FOCUS_BORDER,
         // The end
         MAX_METADATA
     };

@@ -235,6 +235,7 @@ const std::map<int, std::tuple<wxString, wxString, bool>> mmImage::metaDataTrans
     md[COLOR_SELECTION_ACTIVE]   = std::make_tuple("/colors/selectionActive",      "", false);
     md[COLOR_SELECTION_INACTIVE] = std::make_tuple("/colors/selectionInactive",    "", false);
     md[COLOR_SELECTION_HOVER]    = std::make_tuple("/colors/selectionHover",       "", false);
+    md[COLOR_FOCUS_BORDER]       = std::make_tuple("/colors/focusBorder",         "", false);
 
     return md;
 };

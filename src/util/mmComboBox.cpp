@@ -32,8 +32,10 @@
 #include "manager/PayeeManager.h"
 
 #include "mmImage.h"
+#include "mmNativePaletteChrome.h"
 #include <cmath>
 #include <memory>
+#include <vector>
 
 #if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0)
 #include <wx/msw/wrapwin.h>
@@ -124,6 +126,11 @@ mmComboBoxPalette::mmComboBoxPalette([[maybe_unused]] bool requested,
         m_inactiveSelection = inactive;
         m_hover = hover;
         m_explicitSelection = true;
+        // Optional explicit focus swatch; absent or invalid values keep the
+        // previous palette behavior. It must remain distinct on the field.
+        const auto focus = mmImage::explicitThemeColour(mmImage::COLOR_FOCUS_BORDER);
+        if (focus.IsOk() && paletteHasContrast(focus, m_field))
+            m_focusBorder = focus;
     }
 
     m_disabled = paletteBlend(m_field, m_popup, 50);
@@ -139,10 +146,12 @@ wxColour mmComboBoxPalette::FrameColour(bool enabled, bool focused, bool hot) co
     if (!enabled)
         return paletteBlend(m_border, m_popup, 45);
     if (focused)
-        return m_explicitSelection ? paletteBlend(m_selected, m_text, 35)
-                                   : paletteBlend(m_border, m_text, 65);
+        return m_focusBorder.IsOk() ? m_focusBorder
+            : m_explicitSelection ? paletteBlend(m_selected, m_text, 35)
+                                  : paletteBlend(m_border, m_text, 65);
     if (hot)
-        return paletteBlend(m_border, m_text, m_explicitSelection ? 15 : 30);
+        return m_focusBorder.IsOk() ? paletteBlend(m_border, m_focusBorder, 25)
+            : paletteBlend(m_border, m_text, m_explicitSelection ? 15 : 30);
 #else
     (void)enabled; (void)focused; (void)hot;
 #endif
@@ -260,7 +269,25 @@ bool mmComboBoxPalette::DrawPaletteItem(wxChoice& control, WXDRAWITEMSTRUCT* ite
         return false;
 
     const bool field = (draw->itemState & ODS_COMBOBOXEDIT) != 0;
-    const bool disabled = !control.IsEnabled() || (draw->itemState & ODS_DISABLED);
+    // wxWidgets 3.3.x dispatches WM_DRAWITEM by control ID, but IDs need
+    // not be unique (the ViewPref choices intentionally share one).
+    // For a combo item, source the text, font and state from the real
+    // HWND in DRAWITEMSTRUCT, never the ID-selected wxChoice object.
+    HWND source = draw->hwndItem;
+    COMBOBOXINFO info{};
+    info.cbSize = sizeof(info);
+    if (draw->CtlType == ODT_LISTBOX) {
+        source = control.GetHWND();
+        if (!source || !::GetComboBoxInfo(source, &info) || draw->hwndItem != info.hwndList)
+            return false;
+    } else if (!source || !::GetComboBoxInfo(source, &info)) {
+        return false;
+    }
+    const auto style = ::GetWindowLongPtrW(source, GWL_STYLE);
+    if (!(style & CBS_HASSTRINGS) || !(style & CBS_OWNERDRAWFIXED))
+        return false;
+
+    const bool disabled = !::IsWindowEnabled(source) || (draw->itemState & ODS_DISABLED);
     const bool selected = (draw->itemState & ODS_SELECTED) != 0;
     const wxColour& bg = disabled ? m_disabled : field ? m_field
         : selected ? m_selected : m_popup;
@@ -273,21 +300,35 @@ bool mmComboBoxPalette::DrawPaletteItem(wxChoice& control, WXDRAWITEMSTRUCT* ite
     ::SetTextColor(draw->hDC, paletteRGB(fg));
     ::SetBkMode(draw->hDC, TRANSPARENT);
     if (const auto font = reinterpret_cast<HFONT>(
-            ::SendMessageW(control.GetHWND(), WM_GETFONT, 0, 0)))
+            ::SendMessageW(source, WM_GETFONT, 0, 0)))
         ::SelectObject(draw->hDC, font);
 
-    // Empty choices can receive a draw with itemID == UINT(-1).
-    if (draw->itemID < control.GetCount()) {
-        const wxString text = control.GetString(draw->itemID);
-        RECT rect = draw->rcItem;
-        rect.left += control.FromDIP(3);
-        rect.right -= control.FromDIP(2);
-        ::DrawTextW(draw->hDC, text.wc_str(), -1, &rect,
-            DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+    // Read the native string from the originating HWND. This also keeps
+    // the fourth and later entries visible when another choice has fewer
+    // items. Empty/edit-placeholder draws have itemID == UINT(-1).
+    const auto count = ::SendMessageW(source, CB_GETCOUNT, 0, 0);
+    if (count > 0 && draw->itemID < static_cast<UINT>(count)) {
+        const auto length = ::SendMessageW(source, CB_GETLBTEXTLEN, draw->itemID, 0);
+        if (length >= 0) {
+            std::vector<wchar_t> text(static_cast<size_t>(length) + 1);
+            const auto copied = ::SendMessageW(source, CB_GETLBTEXT, draw->itemID,
+                reinterpret_cast<LPARAM>(text.data()));
+            if (copied != CB_ERR) {
+                RECT rect = draw->rcItem;
+                rect.left += control.FromDIP(3);
+                rect.right -= control.FromDIP(2);
+                ::DrawTextW(draw->hDC, text.data(), -1, &rect,
+                    DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+            }
+        }
     }
     if (!disabled && (draw->itemState & ODS_FOCUS)
-        && !(draw->itemState & ODS_NOFOCUSRECT))
-        ::DrawFocusRect(draw->hDC, &draw->rcItem);
+        && !(draw->itemState & ODS_NOFOCUSRECT)) {
+        if (m_focusBorder.IsOk())
+            mmNativePalette::DrawBlueFocus(draw->hDC, draw->rcItem, paletteRGB(m_focusBorder));
+        else
+            ::DrawFocusRect(draw->hDC, &draw->rcItem);
+    }
     ::RestoreDC(draw->hDC, saved);
     return true;
 }
@@ -314,6 +355,13 @@ bool mmComboBoxPalette::HandlePaletteMessage(wxChoice& control, WXUINT msg,
         if (!dc)
             return false;
         const HWND child = reinterpret_cast<HWND>(lParam);
+        if (msg == WM_CTLCOLORLISTBOX && UsesSelectionPalette() && child) {
+            COMBOBOXINFO info{};
+            info.cbSize = sizeof(info);
+            if (::GetComboBoxInfo(control.GetHWND(), &info) && child == info.hwndList)
+                mmNativePalette::ApplyPopupFrame(child,
+                    paletteRGB(FrameColour(true, false, false)), false);
+        }
         const bool disabled = !control.IsEnabled() || (child && !::IsWindowEnabled(child));
         const wxColour& bg = disabled ? m_disabled
             : msg == WM_CTLCOLORLISTBOX ? m_popup : m_field;

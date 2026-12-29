@@ -141,6 +141,10 @@ private:
 
 protected:
     // override wxListCtrl
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0) && (!defined(wxUSE_DARK_MODE) || wxUSE_DARK_MODE)
+    bool MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM* result) override;
+    WXLRESULT MSWWindowProc(WXUINT msg, WXWPARAM wParam, WXLPARAM lParam) override;
+#endif
     virtual auto OnGetItemAttr(long row) const -> wxListItemAttr* override;
 
     // virtual

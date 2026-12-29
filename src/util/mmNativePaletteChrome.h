@@ -25,9 +25,19 @@ inline void Fill(HDC dc, const RECT& rect, COLORREF colour)
     ::FillRect(dc, &rect, reinterpret_cast<HBRUSH>(::GetStockObject(DC_BRUSH)));
 }
 
+// A palette focus ring keeps keyboard focus distinguishable without
+// using the native XOR (gray/white) focus rectangle.
+inline void DrawBlueFocus(HDC dc, const RECT& rect, COLORREF colour)
+{
+    if (!dc || ::IsRectEmpty(&rect))
+        return;
+    ::SetDCBrushColor(dc, colour);
+    ::FrameRect(dc, &rect, reinterpret_cast<HBRUSH>(::GetStockObject(DC_BRUSH)));
+}
+
 // DWM can decline these preferences (e.g. on older Windows or a native
 // popup that isn't composed). Do not clip the window or remove its style.
-inline void RequestRoundedPopup(HWND hwnd)
+inline void RequestRoundedPopup(HWND hwnd, COLORREF colour)
 {
     const HMODULE dwm = ::LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!dwm)
@@ -36,9 +46,10 @@ inline void RequestRoundedPopup(HWND hwnd)
     const auto set = reinterpret_cast<SetAttribute>(::GetProcAddress(dwm, "DwmSetWindowAttribute"));
     if (set) {
         const DWORD corners = 3;
-        const COLORREF noBorder = 0xFFFFFFFE;
         set(hwnd, 33, &corners, sizeof(corners));
-        set(hwnd, 34, &noBorder, sizeof(noBorder));
+        // DWMWA_BORDER_COLOR (Windows 11) is a COLORREF. Request blue
+        // instead of the default gray or a completely suppressed border.
+        set(hwnd, 34, &colour, sizeof(colour));
     }
     ::FreeLibrary(dwm);
 }
@@ -93,11 +104,19 @@ inline LRESULT CALLBACK PopupFrameProc(HWND hwnd, UINT msg, WPARAM wParam,
     return result;
 }
 
-inline void ApplyPopupFrame(HWND hwnd, COLORREF colour)
+inline void ApplyPopupFrame(HWND hwnd, COLORREF colour, bool paintNow = true)
 {
-    RequestRoundedPopup(hwnd);
-    if (::SetWindowSubclass(hwnd, PopupFrameProc, 1, static_cast<DWORD_PTR>(colour)))
-        PaintPopupFrame(hwnd, colour);
+    if (!hwnd || !::IsWindow(hwnd))
+        return;
+    DWORD_PTR current{};
+    if (::GetWindowSubclass(hwnd, PopupFrameProc, 1, &current)
+        && current == static_cast<DWORD_PTR>(colour))
+        return; // Avoid re-installing or repainting on every CTLCOLOR message.
+    if (::SetWindowSubclass(hwnd, PopupFrameProc, 1, static_cast<DWORD_PTR>(colour))) {
+        RequestRoundedPopup(hwnd, colour);
+        if (paintNow)
+            PaintPopupFrame(hwnd, colour);
+    }
 }
 
 // Selection chrome is scoped to the navigator and settings selector. Keep
@@ -107,7 +126,7 @@ struct SelectionColours
 {
     HWND control;
     bool tree;
-    COLORREF active, inactive, hover, text;
+    COLORREF active, inactive, hover, text, focus;
 };
 
 inline COLORREF SelectionBackground(const SelectionColours& c, bool selected)
@@ -122,9 +141,10 @@ inline void DrawTreeSelection(const NMCUSTOMDRAW& draw, const SelectionColours& 
         return;
     wchar_t text[2048]{};
     TVITEMW info{};
-    info.mask = TVIF_TEXT | TVIF_STATE;
+    info.mask = TVIF_TEXT | TVIF_STATE | TVIF_IMAGE | TVIF_SELECTEDIMAGE;
     info.hItem = item;
-    info.stateMask = TVIS_SELECTED | TVIS_BOLD | TVIS_CUT;
+    info.stateMask = TVIS_SELECTED | TVIS_BOLD | TVIS_CUT | TVIS_OVERLAYMASK | TVIS_STATEIMAGEMASK;
+    info.iImage = info.iSelectedImage = -1;
     info.pszText = text;
     info.cchTextMax = static_cast<int>(sizeof(text) / sizeof(text[0]));
     if (!::SendMessageW(c.control, TVM_GETITEMW, 0, reinterpret_cast<LPARAM>(&info))
@@ -141,10 +161,34 @@ inline void DrawTreeSelection(const NMCUSTOMDRAW& draw, const SelectionColours& 
         || ::IsRectEmpty(&rect))
         return;
     HDC dc = draw.hdc;
+    // The native focused selection may frame both the label and the image.
+    // Repaint that narrow item area, not the whole row/expander. State-image
+    // controls (e.g. checkboxes) retain their native image arrangement.
+    RECT bounds = rect;
+    const auto images = reinterpret_cast<HIMAGELIST>(
+        ::SendMessageW(c.control, TVM_GETIMAGELIST, TVSIL_NORMAL, 0));
+    const int image = selected && info.iSelectedImage >= 0 ? info.iSelectedImage : info.iImage;
+    int iw{}, ih{};
+    bool drawImage = false;
+    int imageX{};
+    if (!(info.state & TVIS_STATEIMAGEMASK) && images && image >= 0
+        && image < ::ImageList_GetImageCount(images)
+        && ::ImageList_GetIconSize(images, &iw, &ih) && iw > 0 && ih > 0
+        && ih <= rect.bottom - rect.top) {
+        const int gap = wxMax(2, ::MulDiv(3, ::GetDeviceCaps(dc, LOGPIXELSX), 96));
+        imageX = rect.left - iw - gap;
+        if (imageX > 1) {
+            bounds.left = imageX - 1;
+            drawImage = true;
+        }
+    }
+    // A one-pixel outline is within the existing item height.
+    if (bounds.left > 0) --bounds.left;
+    ++bounds.right;
     const int saved = ::SaveDC(dc);
     if (!saved)
         return;
-    ::IntersectClipRect(dc, rect.left, rect.top, rect.right, rect.bottom);
+    ::IntersectClipRect(dc, bounds.left, bounds.top, bounds.right, bounds.bottom);
     const auto font = reinterpret_cast<HFONT>(::SendMessageW(c.control, WM_GETFONT, 0, 0));
     HFONT bold = nullptr;
     if (font) {
@@ -155,7 +199,11 @@ inline void DrawTreeSelection(const NMCUSTOMDRAW& draw, const SelectionColours& 
         }
         ::SelectObject(dc, bold ? bold : font);
     }
-    Fill(dc, rect, SelectionBackground(c, selected));
+    Fill(dc, bounds, SelectionBackground(c, selected));
+    if (drawImage)
+        ::ImageList_Draw(images, image, dc, imageX,
+            (rect.top + rect.bottom - ih) / 2,
+            ILD_TRANSPARENT | (info.state & TVIS_OVERLAYMASK));
     ::SetTextColor(dc, c.text);
     ::SetBkMode(dc, TRANSPARENT);
     RECT label = rect;
@@ -163,7 +211,7 @@ inline void DrawTreeSelection(const NMCUSTOMDRAW& draw, const SelectionColours& 
     ::DrawTextW(dc, text, -1, &label, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     if (selected && ::GetFocus() == c.control
         && !(::SendMessageW(c.control, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
-        ::DrawFocusRect(dc, &rect);
+        DrawBlueFocus(dc, bounds, c.focus);
     ::RestoreDC(dc, saved);
     if (bold) ::DeleteObject(bold);
 }
@@ -221,7 +269,7 @@ inline void DrawSettingsSelection(const NMCUSTOMDRAW& draw, const SelectionColou
     ::DrawTextW(dc, text, -1, &label, DT_CENTER | DT_WORDBREAK | DT_NOPREFIX | DT_END_ELLIPSIS);
     if (selected && (state & LVIS_FOCUSED) && ::GetFocus() == c.control
         && !(::SendMessageW(c.control, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
-        ::DrawFocusRect(dc, &bounds);
+        DrawBlueFocus(dc, bounds, c.focus);
     ::RestoreDC(dc, saved);
 }
 
@@ -291,7 +339,8 @@ inline void ApplySelection(wxWindow& control, const mmComboBoxPalette& palette, 
         RGBColour(palette.PaletteSelectionColour()),
         RGBColour(palette.PaletteInactiveSelectionColour()),
         RGBColour(palette.PaletteHoverColour()),
-        RGBColour(palette.PaletteTextColour())});
+        RGBColour(palette.PaletteTextColour()),
+        RGBColour(palette.FrameColour(true, true, false))});
     if (!::SetWindowSubclass(parent, SelectionParentProc, id, reinterpret_cast<DWORD_PTR>(colours.get())))
         return;
     if (!::SetWindowSubclass(hwnd, SelectionLifetimeProc, id, reinterpret_cast<DWORD_PTR>(parent))) {

@@ -23,6 +23,7 @@
 #include "_ListBase.h"
 #include "util/mmMenuPalette.h"
 #include "util/mmNativePaletteChrome.h"
+#include "util/mmNativeAppearance.h"
 
 #include "base/mmUserColor.h"
 #include "util/mmImage.h"
@@ -69,6 +70,24 @@ ListBase::~ListBase()
 {
     savePref();
 }
+
+#if defined(__WXMSW__) && wxCHECK_VERSION(3, 3, 0) && (!defined(wxUSE_DARK_MODE) || wxUSE_DARK_MODE)
+bool ListBase::MSWOnNotify(int idCtrl, WXLPARAM lParam, WXLPARAM* result)
+{
+    const auto* notification = reinterpret_cast<const NMHDR*>(lParam);
+    const mmNativeAppearanceSettings::ScopedReportDrawing scope(notification
+        && notification->hwndFrom == GetHWND() && notification->code == NM_CUSTOMDRAW);
+    return wxListCtrl::MSWOnNotify(idCtrl, lParam, result);
+}
+
+WXLRESULT ListBase::MSWWindowProc(WXUINT msg, WXWPARAM wParam, WXLPARAM lParam)
+{
+    // Empty rows and lines are also drawn from the existing list paint path.
+    const mmNativeAppearanceSettings::ScopedReportDrawing scope(
+        msg == WM_PAINT || msg == WM_PRINTCLIENT);
+    return wxListCtrl::MSWWindowProc(msg, wParam, lParam);
+}
+#endif
 
 void ListBase::createColumns()
 {

@@ -35,6 +35,23 @@ public:
             s_current->m_palette = std::move(palette);
     }
 
+    // wxWidgets also uses GRAYTEXT for its report-grid pen. Scope that
+    // colour override to list drawing so disabled labels stay readable.
+    class ScopedReportDrawing
+    {
+    public:
+        explicit ScopedReportDrawing(bool active) : m_active(active) {
+            if (m_active) ++s_reportDrawing;
+        }
+        ~ScopedReportDrawing() {
+            if (m_active) --s_reportDrawing;
+        }
+        ScopedReportDrawing(const ScopedReportDrawing&) = delete;
+        ScopedReportDrawing& operator=(const ScopedReportDrawing&) = delete;
+    private:
+        bool m_active;
+    };
+
     wxColour GetColour(wxSystemColour index) override
     {
         if (const auto* p = ActivePalette()) {
@@ -42,6 +59,21 @@ public:
                 case wxSYS_COLOUR_HIGHLIGHT:
                 case wxSYS_COLOUR_MENUHILIGHT:
                     return p->PaletteSelectionColour();
+                case wxSYS_COLOUR_3DDKSHADOW:
+                    // wxWidgets 3.3.x's native dark report-list row painter.
+                    return p->PaletteHoverColour();
+                case wxSYS_COLOUR_LISTBOXHIGHLIGHT:
+                    return p->PaletteInactiveSelectionColour();
+                case wxSYS_COLOUR_ACTIVEBORDER:
+                case wxSYS_COLOUR_INACTIVEBORDER:
+                case wxSYS_COLOUR_WINDOWFRAME:
+                case wxSYS_COLOUR_BTNSHADOW:
+                case wxSYS_COLOUR_3DLIGHT:
+                case wxSYS_COLOUR_BTNHIGHLIGHT:
+                    return p->FrameColour(true, false, false);
+                case wxSYS_COLOUR_GRAYTEXT:
+                    return s_reportDrawing ? p->FrameColour(true, false, false)
+                                           : p->PaletteTextColour(false);
                 case wxSYS_COLOUR_HIGHLIGHTTEXT:
                 case wxSYS_COLOUR_LISTBOXHIGHLIGHTTEXT:
                     return p->PaletteTextColour();
@@ -93,6 +125,7 @@ private:
         return m_palette.get();
     }
 
+    inline static thread_local unsigned s_reportDrawing = 0;
     inline static mmNativeAppearanceSettings* s_current = nullptr;
     std::unique_ptr<mmComboBoxPalette> m_palette;
 };

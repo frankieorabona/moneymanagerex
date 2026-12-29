@@ -51,7 +51,7 @@ private:
     bool m_enabled = false;
     bool m_customFrame = false;
     bool m_explicitSelection = false;
-    wxColour m_inactiveSelection, m_hover;
+    wxColour m_inactiveSelection, m_hover, m_focusBorder;
     mutable bool m_frameHot = false;
     wxColour m_field, m_text, m_popup, m_selected, m_button, m_border,
         m_disabled, m_disabledText;
@@ -75,8 +75,9 @@ protected:
 
     bool MSWOnDraw(WXDRAWITEMSTRUCT* item) override
     {
-        return UsesComboPalette() ? DrawPaletteItem(*this, item)
-                                  : Control::MSWOnDraw(item);
+        if (UsesComboPalette() && DrawPaletteItem(*this, item))
+            return true;
+        return Control::MSWOnDraw(item);
     }
 
     bool MSWOnMeasure(WXMEASUREITEMSTRUCT* item) override

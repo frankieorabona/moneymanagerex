@@ -14,7 +14,7 @@
 #include <map>
 
 // Native menu popups retain their HWND, native menu loop and hit testing.
-// Ask DWM for small corners and no frame only on our registered HMENUs.
+// Ask DWM for small corners and a blue frame only on our registered HMENUs.
 class mmPalettePopupChrome
 {
 public:
@@ -55,10 +55,18 @@ private:
             return TRUE;
         MENUBARINFO info{};
         info.cbSize = sizeof(info);
-        if (::GetMenuBarInfo(hwnd, OBJID_CLIENT, 0, &info)) {
-            const auto menu = s_menus.find(info.hMenu);
-            if (menu != s_menus.end())
-                mmNativePalette::ApplyPopupFrame(hwnd, menu->second);
+        // The popup accessibility object varies across Windows versions.
+        // Require an exact registered HMENU before recolouring any HWND.
+        for (const LONG object : {LONG(OBJID_CLIENT), LONG(OBJID_MENU)}) {
+            info = {};
+            info.cbSize = sizeof(info);
+            if (::GetMenuBarInfo(hwnd, object, 0, &info)) {
+                const auto menu = s_menus.find(info.hMenu);
+                if (menu != s_menus.end()) {
+                    mmNativePalette::ApplyPopupFrame(hwnd, menu->second);
+                    break;
+                }
+            }
         }
         return TRUE;
     }
@@ -71,7 +79,8 @@ private:
             // the popup. Restrict enumeration to this UI thread and still
             // require the popup's exact registered HMENU.
             ::EnumThreadWindows(::GetCurrentThreadId(), ThemePopup, 0);
-        } else if (hwnd && (object == OBJID_WINDOW || object == OBJID_CLIENT) && child == CHILDID_SELF) {
+        } else if (hwnd && (object == OBJID_WINDOW || object == OBJID_CLIENT
+                || object == OBJID_MENU) && child == CHILDID_SELF) {
             ThemePopup(hwnd, 0);
         }
     }
@@ -137,7 +146,8 @@ public:
             ::DeleteObject(m_background);
             m_background = nullptr;
         } else {
-            mmPalettePopupChrome::Add(menu, mmNativePalette::RGBColour(colour));
+            mmPalettePopupChrome::Add(menu, mmNativePalette::RGBColour(
+                m_palette.FrameColour(true, false, false)));
             m_registeredMenu = menu;
         }
     }
