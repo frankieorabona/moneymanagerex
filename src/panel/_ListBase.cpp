@@ -578,7 +578,7 @@ void ListBase::onColRightClick(wxListEvent& event)
 
     mmPaletteMenu menu;
     // hide and show columns
-    wxMenu* menu_toggle = new mmPaletteMenu;
+    mmPaletteMenu* menu_toggle = new mmPaletteMenu;
     for (int col_vo = 0; col_vo < getColNrSize(); col_vo++) {
         int col_nr = getColNr_Vo(col_vo);
         int col_id = getColId_Nr(col_nr);
@@ -600,7 +600,7 @@ void ListBase::onColRightClick(wxListEvent& event)
 
     // move columns
     if (m_col_id_nr.size() > 0) {
-        wxMenu* menu_show = new mmPaletteMenu;
+        mmPaletteMenu* menu_show = new mmPaletteMenu;
         bool found = false;
         for (int col_vo = 0; col_vo < getColNrSize(); col_vo++) {
             int col_nr = getColNr_Vo(col_vo);

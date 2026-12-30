@@ -101,7 +101,7 @@ void mmColorButton::onMenuSelected(wxCommandEvent& event)
 void mmColorButton::onColourButton(wxCommandEvent& event)
 {
     mmPaletteMenu mainMenu;
-    wxMenuItem* menuItem = new wxMenuItem(
+    wxMenuItem* menuItem = new mmPaletteMenuItem(
         &mainMenu, wxID_HIGHEST,
         m_noColorAllowed
             ? wxString::Format(_t("&Without color"))
@@ -110,7 +110,7 @@ void mmColorButton::onColourButton(wxCommandEvent& event)
     mainMenu.Append(menuItem);
 
     for (int i = 1; i <= 7; ++i) {
-        menuItem = new wxMenuItem(
+        menuItem = new mmPaletteMenuItem(
             &mainMenu, wxID_HIGHEST + i,
             wxString::Format(_t("Color #&%i"), i)
         );

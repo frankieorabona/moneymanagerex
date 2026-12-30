@@ -839,10 +839,10 @@ void GeneralReportManager::OnContextMenu(wxContextMenuEvent& event)
     int64 report_id = iData ? iData->get_report_id() : -1;
     const ReportData* report_n = ReportModel::instance().get_idN_data_n(report_id);
 
-    wxMenu* samplesMenu = new mmPaletteMenu;
+    mmPaletteMenu* samplesMenu = new mmPaletteMenu;
     samplesMenu->Append(ID_NEW_SAMPLE_ASSETS, _tu("Assets…"));
 
-    wxMenu* ctxMenu = new mmPaletteMenu;
+    mmPaletteMenu* ctxMenu = new mmPaletteMenu;
     ctxMenu->Append(ID_NEW_EMPTY, _tu("New Empty Report…"));
     ctxMenu->Append(ID_DUPLICATE, _tu("Duplicate Report"));
     ctxMenu->Append(wxID_ANY, _t("New Sample Report"), samplesMenu);
@@ -853,7 +853,7 @@ void GeneralReportManager::OnContextMenu(wxContextMenuEvent& event)
     ctxMenu->Append(ID_ICON, _tu("Set Icon…"));
     mmAppendMenuSeparator(ctxMenu);
 
-    wxMenuItem* menuItemActive = new wxMenuItem(ctxMenu, ID_ACTIVE,
+    wxMenuItem* menuItemActive = new mmPaletteMenuItem(ctxMenu, ID_ACTIVE,
         _t("Active"), _t("Show/Hide report in Navigator"), wxITEM_CHECK);
     ctxMenu->Append(menuItemActive);
 

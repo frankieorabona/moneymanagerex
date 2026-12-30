@@ -565,14 +565,14 @@ void CurrencyChoiceDialog::OnItemRightClick(wxDataViewEvent& event)
     //wxCommandEvent ev(wxEVT_COMMAND_MENU_SELECTED, wxID_ANY);
     //ev.SetEventObject(this);
 
-    wxMenu* mainMenu = new mmPaletteMenu;
+    mmPaletteMenu* mainMenu = new mmPaletteMenu;
 
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_ITEM1, _t("Set as Base Currency")));
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_ITEM2, _t("Online Update Currency Rate")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_ITEM1, _t("Set as Base Currency")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_ITEM2, _t("Online Update Currency Rate")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu->Append(new wxMenuItem(mainMenu, wxID_ADD, _t("&Add ")));
-    mainMenu->Append(new wxMenuItem(mainMenu, wxID_EDIT, _t("&Edit ")));
-    mainMenu->Append(new wxMenuItem(mainMenu, wxID_REMOVE, _t("&Remove ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, wxID_ADD, _t("&Add ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, wxID_EDIT, _t("&Edit ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, wxID_REMOVE, _t("&Remove ")));
 
     bool is_selected = w_currency_list->GetSelectedRow() > -1;
     w_select_btn->Enable(is_selected);

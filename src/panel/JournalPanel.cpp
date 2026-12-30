@@ -1398,7 +1398,7 @@ void JournalPanel::onDateRangePopup(wxCommandEvent& event)
         mmAppendMenuSeparator(menu);
     }
     if (i < static_cast<int>(m_date_range_a.size())) {
-        wxMenu* menu_more(new mmPaletteMenu);
+        mmPaletteMenu* menu_more(new mmPaletteMenu);
         menu.AppendSubMenu(menu_more, _tu("More date ranges…"));
         while (i < static_cast<int>(m_date_range_a.size())) {
             menu_more->Append(ID_DATE_RANGE_MIN + i, m_date_range_a[i].getName());

@@ -674,7 +674,7 @@ void mmTrxDialogBase::SaveTagData(RefTypeN reftype, int64 id)
 
 void mmTrxDialogBase::ShowSettings()
 {
-    wxMenu* menu = new mmPaletteMenu;
+    mmPaletteMenu* menu = new mmPaletteMenu;
 
     auto addCheckedItem = [&](int id, const wxString txt, bool state) {
         wxMenuItem* item = menu->AppendCheckItem(id, txt);
@@ -753,7 +753,7 @@ void mmTrxDialogBase::onFrequentUsedNotes(wxCommandEvent& WXUNUSED(event))
     if (m_freq_notes_a.empty())
         return;
 
-    wxMenu* menu = new mmPaletteMenu;
+    mmPaletteMenu* menu = new mmPaletteMenu;
     int id = wxID_HIGHEST;
 
     for (const auto& entry : m_freq_notes_a) {

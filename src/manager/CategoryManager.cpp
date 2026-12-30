@@ -852,14 +852,14 @@ void CategoryManager::OnClearSettings(wxCommandEvent& /*event*/)
 void CategoryManager::OnItemRightClick(wxTreeEvent& event)
 {
     mmPaletteMenu mainMenu;
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_EDIT, _tu("&Edit Category…")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ITEM_EDIT, _tu("&Edit Category…")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_HIDE, _t("&Hide Selected Category")));
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_UNHIDE, _t("&Show Selected Category")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ITEM_HIDE, _t("&Hide Selected Category")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ITEM_UNHIDE, _t("&Show Selected Category")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_DELETE, _t("&Remove Category")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ITEM_DELETE, _t("&Remove Category")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_ADD, _tu("&New Category…")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ITEM_ADD, _tu("&New Category…")));
 
     bool bItemHidden = (m_treeCtrl->GetItemTextColour(m_selectedItemId) != NormalColor_);
     mainMenu.Enable(MENU_ITEM_EDIT, m_selectedItemId != root_);

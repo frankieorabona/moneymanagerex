@@ -274,14 +274,14 @@ void FieldManager::OnItemRightClick(wxDataViewEvent& event)
 
     const FieldData *field_n = FieldModel::instance().get_idN_data_n(m_field_id);
 
-    wxMenu* mainMenu = new mmPaletteMenu;
+    mmPaletteMenu* mainMenu = new mmPaletteMenu;
     if (field_n)
         mainMenu->SetTitle(field_n->m_description);
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_NEW_FIELD, _t("&Add ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_NEW_FIELD, _t("&Add ")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_EDIT_FIELD, _t("&Edit ")));
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_DELETE_FIELD, _t("&Remove ")));
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_UPDATE_FIELD, _t("&Bulk content update ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_EDIT_FIELD, _t("&Edit ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_DELETE_FIELD, _t("&Remove ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_UPDATE_FIELD, _t("&Bulk content update ")));
     if (!field_n) {
         mainMenu->Enable(MENU_EDIT_FIELD, false);
         mainMenu->Enable(MENU_DELETE_FIELD, false);

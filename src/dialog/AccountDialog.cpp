@@ -440,7 +440,7 @@ void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
 {
     mmPaletteMenu mainMenu;
     int idx = wxID_HIGHEST + static_cast<int>(mmImage::img::LAST_NAVTREE_PNG) - 1;
-    wxMenuItem* menuItem = new wxMenuItem(&mainMenu, idx, _t("Default Image"));
+    wxMenuItem* menuItem = new mmPaletteMenuItem(&mainMenu, idx, _t("Default Image"));
     menuItem->SetBitmap(m_images.at(PrefModel::instance().AccountImageId(m_account_n->m_id, true)));
     mainMenu.Append(menuItem);
     Bind(wxEVT_MENU, &AccountDialog::OnDefaultImage, this, idx);
@@ -448,7 +448,7 @@ void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
 
     for (int i = mmImage::img::LAST_NAVTREE_PNG; i < mmImage::acc_img::MAX_ACC_ICON; ++i)
     {
-        menuItem = new wxMenuItem(&mainMenu, wxID_HIGHEST + i
+        menuItem = new mmPaletteMenuItem(&mainMenu, wxID_HIGHEST + i
             , wxString::Format(_t("Image #%i"), i - mmImage::img::LAST_NAVTREE_PNG + 1));
         menuItem->SetBitmap(m_images.at(i));
         mainMenu.Append(menuItem);
@@ -462,7 +462,7 @@ void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
     }
     for (int i = mmImage::acc_img::MAX_ACC_ICON; i < max; ++i)
     {
-        menuItem = new wxMenuItem(&mainMenu, wxID_HIGHEST + i, indexMap[i]);
+        menuItem = new mmPaletteMenuItem(&mainMenu, wxID_HIGHEST + i, indexMap[i]);
         menuItem->SetBitmap(m_images.at(i));
         mainMenu.Append(menuItem);
         Bind(wxEVT_MENU, &AccountDialog::OnFavIconImage, this, wxID_HIGHEST + i);
@@ -471,7 +471,7 @@ void AccountDialog::OnImageButton(wxCommandEvent& /*event*/)
     wxTextCtrl* website_ctrl = static_cast<wxTextCtrl*>(FindWindow(ID_DIALOG_NEWACCT_TEXTCTRL_WEBSITE));
     if (!website_ctrl->GetValue().empty()) {
         mmAppendMenuSeparator(mainMenu);
-        mainMenu.Append(new wxMenuItem(&mainMenu, wxID_HIGHEST + max, _t("Load icon from webpage")));
+        mainMenu.Append(new mmPaletteMenuItem(&mainMenu, wxID_HIGHEST + max, _t("Load icon from webpage")));
         Bind(wxEVT_MENU, &AccountDialog::OnLoadFavIconImage, this, wxID_HIGHEST + max);
     }
 

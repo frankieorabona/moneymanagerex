@@ -950,22 +950,22 @@ void mmPayeeDialog::OnMagicButton(wxCommandEvent& WXUNUSED(event))
 void mmPayeeDialog::OnItemRightClick(wxListEvent& event)
 {
     mmPaletteMenu mainMenu;
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_EDIT_PAYEE, _t("&Edit ")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_EDIT_PAYEE, _t("&Edit ")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_HIDE, _t("&Hide Selected")));
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ITEM_UNHIDE, _t("&Show Selected")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ITEM_HIDE, _t("&Hide Selected")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ITEM_UNHIDE, _t("&Show Selected")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_DELETE_PAYEE, _t("&Remove ")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_DELETE_PAYEE, _t("&Remove ")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_NEW_PAYEE, _t("&Add ")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_NEW_PAYEE, _t("&Add ")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_DEFINE_CATEGORY, _t("Define &Category")));
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_REMOVE_CATEGORY, _t("Remove Categor&y")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_DEFINE_CATEGORY, _t("Define &Category")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_REMOVE_CATEGORY, _t("Remove Categor&y")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_ORGANIZE_ATTACHMENTS, _t("Attachment &Manager")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_ORGANIZE_ATTACHMENTS, _t("Attachment &Manager")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_RELOCATE_PAYEE, _t("Merge &Payee")));
-    mainMenu.Append(new wxMenuItem(&mainMenu, MENU_SHOW_TRANSACTIONS, _t("&Transaction Report")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_RELOCATE_PAYEE, _t("Merge &Payee")));
+    mainMenu.Append(new mmPaletteMenuItem(&mainMenu, MENU_SHOW_TRANSACTIONS, _t("&Transaction Report")));
 
     int nb = w_payeeListBox->GetSelectedItemCount();
 

@@ -1579,7 +1579,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
     }
 
     mmAppendMenuSeparator(menu);
-    wxMenu* subGlobalOpMenuDelete = new mmPaletteMenu();
+    mmPaletteMenu* subGlobalOpMenuDelete = new mmPaletteMenu();
     subGlobalOpMenuDelete->Append(MENU_TREEPOPUP_DELETE2, !w_panel->isDeletedTrans()
         ? ((1 == selected)
             ? _tu("&Delete selected transaction…")
@@ -1613,7 +1613,7 @@ void JournalList::onMouseRightClick(wxMouseEvent& event)
     if (!w_panel->isDeletedTrans()) {
         mmAppendMenuSeparator(menu);
 
-        wxMenu* subGlobalOpMenuMark = new mmPaletteMenu();
+        mmPaletteMenu* subGlobalOpMenuMark = new mmPaletteMenu();
         subGlobalOpMenuMark->Append(MENU_TREEPOPUP_MARKUNRECONCILED, _t("&Unreconciled"));
         subGlobalOpMenuMark->Append(MENU_TREEPOPUP_MARKRECONCILED, _t("&Reconciled"));
         subGlobalOpMenuMark->Append(MENU_TREEPOPUP_MARKVOID, _t("&Void"));

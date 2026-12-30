@@ -403,11 +403,11 @@ void mmWebAppDialog::OnItemRightClick(wxDataViewEvent& event)
     wxCommandEvent evt(wxEVT_COMMAND_MENU_SELECTED, wxID_ANY);
     evt.SetEventObject(this);
 
-    wxSharedPtr<wxMenu> mainMenu(new mmPaletteMenu);
-    mainMenu->Append(new wxMenuItem(mainMenu.get(), MENU_OPEN_ATTACHMENT, _t("&Open Attachment")));
-    mainMenu->Append(new wxMenuItem(mainMenu.get(), MENU_IMPORT_WEBTRAN, _t("&Import")));
-    mainMenu->Append(new wxMenuItem(mainMenu.get(), MENU_IMPORTOPEN_WEBTRAN, _t("Im&port and open")));
-    mainMenu->Append(new wxMenuItem(mainMenu.get(), MENU_DELETE_WEBTRAN, _t("&Delete")));
+    wxSharedPtr<mmPaletteMenu> mainMenu(new mmPaletteMenu);
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu.get(), MENU_OPEN_ATTACHMENT, _t("&Open Attachment")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu.get(), MENU_IMPORT_WEBTRAN, _t("&Import")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu.get(), MENU_IMPORTOPEN_WEBTRAN, _t("Im&port and open")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu.get(), MENU_DELETE_WEBTRAN, _t("&Delete")));
     if (Selected.size() != 1) mainMenu->Enable(MENU_OPEN_ATTACHMENT, false);
 
     PopupMenu(mainMenu.get());

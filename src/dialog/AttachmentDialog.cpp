@@ -414,16 +414,16 @@ void AttachmentDialog::onItemRightClick(wxDataViewEvent& event)
         m_attachment_id
     );
 
-    wxMenu* mainMenu = new mmPaletteMenu;
+    mmPaletteMenu* mainMenu = new mmPaletteMenu;
     if (att_n)
         mainMenu->SetTitle(att_n->m_description);
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_NEW_ATTACHMENT, _t("&Add ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_NEW_ATTACHMENT, _t("&Add ")));
     mmAppendMenuSeparator(mainMenu);
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_OPEN_ATTACHMENT, _t("&Open ")));
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_EDIT_ATTACHMENT, _t("&Edit ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_OPEN_ATTACHMENT, _t("&Open ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_EDIT_ATTACHMENT, _t("&Edit ")));
     if (!att_n)
         mainMenu->Enable(MENU_EDIT_ATTACHMENT, false);
-    mainMenu->Append(new wxMenuItem(mainMenu, MENU_DELETE_ATTACHMENT, _t("&Remove ")));
+    mainMenu->Append(new mmPaletteMenuItem(mainMenu, MENU_DELETE_ATTACHMENT, _t("&Remove ")));
     
     // Disable buttons
     const wxString folder = mmAttachment::getFolder();

@@ -1704,14 +1704,14 @@ void mmFrame::OnPopupDeleteAccount(wxCommandEvent& /*event*/)
 
 void mmFrame::AppendImportMenu(wxMenu& menu)
 {
-    wxMenu* importFrom(new mmPaletteMenu);
+    mmPaletteMenu* importFrom(new mmPaletteMenu);
     menu.AppendSubMenu(importFrom, _t("&Import from"));
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTUNIVCSV, _tu("&CSV Files…"));
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTXML, _tu("&XML Files…"), _t("Import from XML file (Excel format)"));
     mmAppendMenuSeparator(importFrom);
     importFrom->Append(MENU_TREEPOPUP_ACCOUNT_IMPORTQIF, _tu("&QIF Files…"));
 
-    wxMenu* exportTo(new mmPaletteMenu);
+    mmPaletteMenu* exportTo(new mmPaletteMenu);
     menu.AppendSubMenu(exportTo, _t("&Export as"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2CSV, _tu("&CSV File…"));
     exportTo->Append(MENU_TREEPOPUP_ACCOUNT_EXPORT2XML, _tu("&XML File…"));
@@ -1824,7 +1824,7 @@ void mmFrame::showTreePopupMenu(const wxTreeItemId& id, const wxPoint& pt)
         AppendImportMenu(menu);
 
         mmAppendMenuSeparator(menu);
-        wxMenu* viewAccounts(new mmPaletteMenu);
+        mmPaletteMenu* viewAccounts(new mmPaletteMenu);
         viewAccounts->AppendRadioItem(
             MENU_TREEPOPUP_ACCOUNT_VIEWALL,
             _t("&All")
@@ -1898,11 +1898,11 @@ void mmFrame::OnViewAccountsTemporaryChange(wxCommandEvent& e)
 
 void mmFrame::createMenu()
 {
-    wxMenu* menu_file = new mmPaletteMenu;
+    mmPaletteMenu* menu_file = new mmPaletteMenu;
 
-    wxMenuItem* menuItemNew = new wxMenuItem(menu_file, MENU_NEW, _tu("&New Database…"), _t("New Database"));
-    wxMenuItem* menuItemOpen = new wxMenuItem(menu_file, MENU_OPEN, _tu("&Open Database…") + "\tCtrl-O", _t("Open Database"));
-    wxMenuItem* menuItemSaveAs = new wxMenuItem(menu_file, MENU_SAVE_AS, _tu("Save Database &As…"), _t("Save Database As"));
+    wxMenuItem* menuItemNew = new mmPaletteMenuItem(menu_file, MENU_NEW, _tu("&New Database…"), _t("New Database"));
+    wxMenuItem* menuItemOpen = new mmPaletteMenuItem(menu_file, MENU_OPEN, _tu("&Open Database…") + "\tCtrl-O", _t("Open Database"));
+    wxMenuItem* menuItemSaveAs = new mmPaletteMenuItem(menu_file, MENU_SAVE_AS, _tu("Save Database &As…"), _t("Save Database As"));
     menu_file->Append(menuItemNew);
     menu_file->Append(menuItemOpen);
     menu_file->Append(menuItemSaveAs);
@@ -1910,11 +1910,11 @@ void mmFrame::createMenu()
 
     m_menuRecentFiles = new mmPaletteMenu;
     menu_file->Append(MENU_RECENT_FILES, _t("&Recent Files"), m_menuRecentFiles);
-    wxMenuItem* menuClearRecentFiles = new wxMenuItem(menu_file, MENU_RECENT_FILES_CLEAR, _t("&Clear Recent Files"));
+    wxMenuItem* menuClearRecentFiles = new mmPaletteMenuItem(menu_file, MENU_RECENT_FILES_CLEAR, _t("&Clear Recent Files"));
     menu_file->Append(menuClearRecentFiles);
     mmAppendMenuSeparator(menu_file);
 
-    wxMenu* importMenu = new mmPaletteMenu;
+    mmPaletteMenu* importMenu = new mmPaletteMenu;
     menu_file->Append(MENU_IMPORT, _t("&Import from"), importMenu);
     importMenu->Append(MENU_IMPORT_UNIVCSV, _tu("&CSV File…"), _t("Import from CSV file"));
     importMenu->Append(MENU_IMPORT_XML, _tu("&XML File…"), _t("Import from XML file (Excel format)"));
@@ -1925,7 +1925,7 @@ void mmFrame::createMenu()
     mmAppendMenuSeparator(importMenu);
     importMenu->Append(MENU_IMPORT_WEBAPP, _tu("&WebApp…"), _t("Import from the WebApp"));
 
-    wxMenu* exportMenu = new mmPaletteMenu;
+    mmPaletteMenu* exportMenu = new mmPaletteMenu;
     menu_file->Append(MENU_EXPORT, _t("&Export as"), exportMenu);
     exportMenu->Append(MENU_EXPORT_CSV, _tu("&CSV File…"), _t("Export as CSV file"));
     exportMenu->Append(MENU_EXPORT_XML, _tu("&XML File…"), _t("Export as XML file"));
@@ -1938,82 +1938,82 @@ void mmFrame::createMenu()
 
     mmAppendMenuSeparator(menu_file);
 
-    wxMenuItem* menuItemPrint = new wxMenuItem(menu_file, wxID_PRINT,
+    wxMenuItem* menuItemPrint = new mmPaletteMenuItem(menu_file, wxID_PRINT,
         _tu("&Print…"), _t("Print current view"));
     menu_file->Append(menuItemPrint);
 
     mmAppendMenuSeparator(menu_file);
 
-    wxMenuItem* menuItemQuit = new wxMenuItem(menu_file, wxID_EXIT,
+    wxMenuItem* menuItemQuit = new mmPaletteMenuItem(menu_file, wxID_EXIT,
         _t("E&xit") + "\tCtrl-Q", _t("Quit this program"));
     menu_file->Append(menuItemQuit);
 
     // Create the required menu items
-    wxMenu* menuView = new mmPaletteMenu;
-    wxMenuItem* menuItemToolbar = new wxMenuItem(
+    mmPaletteMenu* menuView = new mmPaletteMenu;
+    wxMenuItem* menuItemToolbar = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_TOOLBAR,
         _t("&Toolbar"),
         _t("Show/Hide the toolbar"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemLinks = new wxMenuItem(
+    wxMenuItem* menuItemLinks = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_LINKS,
         _t("&Navigator") + "\tF6",
         _t("Show/Hide Navigator"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemHideShareAccounts = new wxMenuItem(
+    wxMenuItem* menuItemHideShareAccounts = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_HIDE_SHARE_ACCOUNTS,
         _t("&Display Share Accounts"),
         _t("Show/Hide Share Accounts in Navigator"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemHideDeletedTransactions = new wxMenuItem(
+    wxMenuItem* menuItemHideDeletedTransactions = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_HIDE_DELETED_TRANSACTIONS,
         _t("&Display Deleted Transactions"),
         _t("Show/Hide Deleted Transactions in Navigator"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemBudgetFinancialYears = new wxMenuItem(
+    wxMenuItem* menuItemBudgetFinancialYears = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_BUDGET_FINANCIAL_YEARS,
         _t("Budgets: As Financial &Years"),
         _t("Display Budgets in Financial Year Format"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemBudgetTransferTotal = new wxMenuItem(
+    wxMenuItem* menuItemBudgetTransferTotal = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_BUDGET_TRANSFER_TOTAL,
         _t("Budgets: &Include Transfers in Totals"),
         _t("Include the transfer transactions in the Budget Totals"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemBudgetCategorySummary = new wxMenuItem(
+    wxMenuItem* menuItemBudgetCategorySummary = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_BUDGET_CATEGORY_SUMMARY,
         _t("Budget Category Report: with &Summaries"),
         _t("Include the category summaries in the Budget Category Summary"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemIgnoreFutureTransactions = new wxMenuItem(
+    wxMenuItem* menuItemIgnoreFutureTransactions = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_IGNORE_FUTURE_TRANSACTIONS,
         _t("Ignore F&uture Transactions"),
         _t("Ignore Future Transactions"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemShowToolTips = new wxMenuItem(
+    wxMenuItem* menuItemShowToolTips = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_SHOW_TOOLTIPS,
         _t("Show T&ooltips"),
         _t("Show Tooltips"),
         wxITEM_CHECK
     );
-    wxMenuItem* menuItemShowMoneyTips = new wxMenuItem(
+    wxMenuItem* menuItemShowMoneyTips = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_SHOW_MONEYTIPS,
         _t("Show &Money Tips"),
@@ -2038,7 +2038,7 @@ void mmFrame::createMenu()
     mmAppendMenuSeparator(menuView);
 
 #if (wxMAJOR_VERSION >= 3 && wxMINOR_VERSION >= 0)
-    wxMenuItem* menuItemToggleFullscreen = new wxMenuItem(
+    wxMenuItem* menuItemToggleFullscreen = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_TOGGLE_FULLSCREEN,
         _t("&Full Screen") + "\tF11",
@@ -2048,7 +2048,7 @@ void mmFrame::createMenu()
     menuView->Append(menuItemToggleFullscreen);
 #endif
 
-    wxMenuItem* menuItemResetView = new wxMenuItem(
+    wxMenuItem* menuItemResetView = new mmPaletteMenuItem(
         menuView,
         MENU_VIEW_RESET,
         _t("&Reset View"),
@@ -2057,13 +2057,13 @@ void mmFrame::createMenu()
     menuView->Append(menuItemResetView);
 
     mmAppendMenuSeparator(menuView);
-    wxMenuItem* menuItemLanguage = new wxMenuItem(
+    wxMenuItem* menuItemLanguage = new mmPaletteMenuItem(
         menuView,
         MENU_LANG,
         _t("User Interface &Language"),
         _t("Change user interface language")
     );
-    wxMenu* menuLang = new mmPaletteMenu;
+    mmPaletteMenu* menuLang = new mmPaletteMenu;
     for (auto const& lang : g_translations()) {
         int            lang_id    = std::get<0>(lang);
         const wxString lang_label = std::get<1>(lang);
@@ -2077,37 +2077,37 @@ void mmFrame::createMenu()
     menuItemLanguage->SetSubMenu(menuLang);
     menuView->Append(menuItemLanguage);
 
-    wxMenu* menuAccounts = new mmPaletteMenu;
+    mmPaletteMenu* menuAccounts = new mmPaletteMenu;
 
-    wxMenuItem* menuItemAcctList = new wxMenuItem(
+    wxMenuItem* menuItemAcctList = new mmPaletteMenuItem(
         menuAccounts,
         MENU_HOMEPAGE,
         _t("Dash&board"),
         _t("Open Dashboard")
     );
 
-    wxMenuItem* menuItemNewAcct = new wxMenuItem(
+    wxMenuItem* menuItemNewAcct = new mmPaletteMenuItem(
         menuAccounts,
         MENU_NEWACCT,
         _tu("&New Account…"),
         _t("New Account")
     );
 
-    wxMenuItem* menuItemAcctEdit = new wxMenuItem(
+    wxMenuItem* menuItemAcctEdit = new mmPaletteMenuItem(
         menuAccounts,
         MENU_ACCTEDIT,
         _tu("&Edit Account…"),
         _t("Edit Account")
     );
 
-    wxMenuItem* menuItemReallocateAcct = new wxMenuItem(
+    wxMenuItem* menuItemReallocateAcct = new mmPaletteMenuItem(
         menuAccounts,
         MENU_ACCOUNT_REALLOCATE,
         _tu("&Change Account Type…"),
         _t("Change the account type of an account")
     );
 
-    wxMenuItem* menuItemAcctDelete = new wxMenuItem(
+    wxMenuItem* menuItemAcctDelete = new mmPaletteMenuItem(
         menuAccounts,
         MENU_ACCTDELETE,
         _tu("&Delete Account…"),
@@ -2122,43 +2122,43 @@ void mmFrame::createMenu()
     menuAccounts->Append(menuItemAcctDelete);
 
     // Tools Menu
-    wxMenu* menuTools = new mmPaletteMenu;
+    mmPaletteMenu* menuTools = new mmPaletteMenu;
 
-    wxMenuItem* menuItemRates = new wxMenuItem(menuTools
+    wxMenuItem* menuItemRates = new mmPaletteMenuItem(menuTools
         , MENU_RATES, _t("Do&wnload Rates"), _t("Download Currency and Stock Rates"));
     menuTools->Append(menuItemRates);
 
     mmAppendMenuSeparator(menuTools);
 
-    wxMenuItem* menuItemPayee = new wxMenuItem(menuTools
+    wxMenuItem* menuItemPayee = new mmPaletteMenuItem(menuTools
         , MENU_ORGPAYEE, _tu("&Payee Manager…"), _t("Payee Manager"));
     menuTools->Append(menuItemPayee);
 
-    wxMenuItem* menuItemCateg = new wxMenuItem(menuTools
+    wxMenuItem* menuItemCateg = new mmPaletteMenuItem(menuTools
         , MENU_ORGCATEGS, _tu("&Category Manager…"), _t("Category Manager"));
     menuTools->Append(menuItemCateg);
 
-    wxMenuItem* menuItemTags = new wxMenuItem(menuTools
+    wxMenuItem* menuItemTags = new mmPaletteMenuItem(menuTools
         , MENU_ORGTAGS, _tu("&Tag Manager…"), _t("Tag Manager"));
     menuTools->Append(menuItemTags);
 
-    wxMenuItem* menuItemCurrency = new wxMenuItem(menuTools, MENU_CURRENCY
+    wxMenuItem* menuItemCurrency = new mmPaletteMenuItem(menuTools, MENU_CURRENCY
         , _tu("Curre&ncy Manager…"), _t("Currency Manager"));
     menuTools->Append(menuItemCurrency);
 
-    wxMenuItem* menuItemCategoryRelocation = new wxMenuItem(menuTools
+    wxMenuItem* menuItemCategoryRelocation = new mmPaletteMenuItem(menuTools
         , MENU_CATEGORY_RELOCATION, _tu("&Categories…")
         , _t("Merge categories"));
-    wxMenuItem* menuItemPayeeRelocation = new wxMenuItem(menuTools
+    wxMenuItem* menuItemPayeeRelocation = new mmPaletteMenuItem(menuTools
         , MENU_PAYEE_RELOCATION, _tu("&Payees…")
         , _t("Merge payees"));
-    wxMenuItem* menuItemTagRelocation = new wxMenuItem(menuTools
+    wxMenuItem* menuItemTagRelocation = new mmPaletteMenuItem(menuTools
         , MENU_TAG_RELOCATION, _tu("&Tags…")
         , _t("Merge tags"));
-    wxMenuItem* menuItemRelocation = new wxMenuItem(menuTools
+    wxMenuItem* menuItemRelocation = new mmPaletteMenuItem(menuTools
         , MENU_RELOCATION, _t("&Merge")
         , _t("Merge categories, payees, and tags"));
-    wxMenu* menuRelocation = new mmPaletteMenu;
+    mmPaletteMenu* menuRelocation = new mmPaletteMenu;
     menuRelocation->Append(menuItemPayeeRelocation);
     menuRelocation->Append(menuItemCategoryRelocation);
     menuRelocation->Append(menuItemTagRelocation);
@@ -2167,69 +2167,69 @@ void mmFrame::createMenu()
 
     mmAppendMenuSeparator(menuTools);
 
-    wxMenuItem* menuItemBudgeting = new wxMenuItem(menuTools, MENU_BUDGETSETUPDIALOG
+    wxMenuItem* menuItemBudgeting = new mmPaletteMenuItem(menuTools, MENU_BUDGETSETUPDIALOG
         , _tu("&Budget Planner…"), _t("Budget Planner"));
     menuTools->Append(menuItemBudgeting);
 
-    wxMenuItem* menuItemBillsDeposits = new wxMenuItem(menuTools, MENU_BILLSDEPOSITS
+    wxMenuItem* menuItemBillsDeposits = new mmPaletteMenuItem(menuTools, MENU_BILLSDEPOSITS
         , _t("&Scheduled Transactions"), _t("Bills and Deposits"));
     menuTools->Append(menuItemBillsDeposits);
 
-    wxMenuItem* menuItemAssets = new wxMenuItem(menuTools, MENU_ASSETS
+    wxMenuItem* menuItemAssets = new mmPaletteMenuItem(menuTools, MENU_ASSETS
         , _t("&Assets"), _t("Assets"));
     menuTools->Append(menuItemAssets);
 
     mmAppendMenuSeparator(menuTools);
 
-    wxMenuItem* menuItemThemes = new wxMenuItem(menuTools, MENU_THEME_MANAGER
+    wxMenuItem* menuItemThemes = new mmPaletteMenuItem(menuTools, MENU_THEME_MANAGER
         , _tu("T&heme Manager…"), _t("Theme Manager"));
     menuTools->Append(menuItemThemes);
 
-    menuTools->Append(new wxMenuItem(menuTools, MENU_DATE_RANGE_MANAGER, _tu("Date Range Manager…"), _t("Date Range Manager")));
+    menuTools->Append(new mmPaletteMenuItem(menuTools, MENU_DATE_RANGE_MANAGER, _tu("Date Range Manager…"), _t("Date Range Manager")));
 
     mmAppendMenuSeparator(menuTools);
 
-    wxMenuItem* menuItemTransactions = new wxMenuItem(menuTools, MENU_TRANSACTIONREPORT
+    wxMenuItem* menuItemTransactions = new mmPaletteMenuItem(menuTools, MENU_TRANSACTIONREPORT
         , _tu("Tra&nsaction Report…"), _t("Transaction Report"));
     menuTools->Append(menuItemTransactions);
 
     mmAppendMenuSeparator(menuTools);
 
-    wxMenuItem* menuItemGRM = new wxMenuItem(menuTools, wxID_VIEW_LIST
+    wxMenuItem* menuItemGRM = new mmPaletteMenuItem(menuTools, wxID_VIEW_LIST
         , _tu("&General Report Manager…"), _t("General Report Manager"));
     menuTools->Append(menuItemGRM);
 
-    wxMenuItem* menuItemCF = new wxMenuItem(menuTools, wxID_BROWSE
+    wxMenuItem* menuItemCF = new mmPaletteMenuItem(menuTools, wxID_BROWSE
         , _tu("C&ustom Field Manager…"), _t("Custom Field Manager"));
     menuTools->Append(menuItemCF);
 
     mmAppendMenuSeparator(menuTools);
 
-    wxMenuItem* menuItemWA = new wxMenuItem(menuTools, MENU_REFRESH_WEBAPP
+    wxMenuItem* menuItemWA = new mmPaletteMenuItem(menuTools, MENU_REFRESH_WEBAPP
         , _tu("Refresh &WebApp…"), _t("Refresh WebApp"));
     menuTools->Append(menuItemWA);
     mmAppendMenuSeparator(menuTools);
 
-    wxMenuItem* menuItemOptions = new wxMenuItem(menuTools, wxID_PREFERENCES
+    wxMenuItem* menuItemOptions = new mmPaletteMenuItem(menuTools, wxID_PREFERENCES
         , _tu("&Settings…") + "\tAlt-F12", _t("Settings"));
     menuTools->Append(menuItemOptions);
 
     mmAppendMenuSeparator(menuTools);
 
-    wxMenu* menuDatabase = new mmPaletteMenu;
-    wxMenuItem* menuItemConvertDB = new wxMenuItem(menuTools, MENU_CONVERT_ENC_DB
+    mmPaletteMenu* menuDatabase = new mmPaletteMenu;
+    wxMenuItem* menuItemConvertDB = new mmPaletteMenuItem(menuTools, MENU_CONVERT_ENC_DB
         , _tu("&Decrypt Encrypted Database…")
         , _t("Convert encrypted database to unencrypted database"));
-    wxMenuItem* menuItemChangeEncryptPassword = new wxMenuItem(menuTools, MENU_CHANGE_ENCRYPT_PASSWORD
+    wxMenuItem* menuItemChangeEncryptPassword = new mmPaletteMenuItem(menuTools, MENU_CHANGE_ENCRYPT_PASSWORD
         , _tu("Change Encrypted &Password…")
         , _t("Change the password of an encrypted database"));
-    wxMenuItem* menuItemVacuumDB = new wxMenuItem(menuTools, MENU_DB_VACUUM
+    wxMenuItem* menuItemVacuumDB = new mmPaletteMenuItem(menuTools, MENU_DB_VACUUM
         , _tu("&Optimize Database…")
         , _t("Optimize database for space and performance"));
-    wxMenuItem* menuItemCheckDB = new wxMenuItem(menuTools, MENU_DB_DEBUG
+    wxMenuItem* menuItemCheckDB = new mmPaletteMenuItem(menuTools, MENU_DB_DEBUG
         , _tu("Database Check and De&bug…")
         , _t("Generate database report or fix errors"));
-    wxMenuItem* menuItemResetCookies = new wxMenuItem(menuTools, MENU_DB_COOKIE_RESET
+    wxMenuItem* menuItemResetCookies = new mmPaletteMenuItem(menuTools, MENU_DB_COOKIE_RESET
         , _tu("Reset Web API Cookies…")
         , _t("Used to reset stored cookies for web API access"));
     menuDatabase->Append(menuItemConvertDB);
@@ -2242,56 +2242,56 @@ void mmFrame::createMenu()
     menuItemChangeEncryptPassword->Enable(false);
 
     // Help Menu
-    wxMenu* menuHelp = new mmPaletteMenu;
+    mmPaletteMenu* menuHelp = new mmPaletteMenu;
 
-    wxMenuItem* menuItemHelp = new wxMenuItem(menuTools, wxID_HELP,
+    wxMenuItem* menuItemHelp = new mmPaletteMenuItem(menuTools, wxID_HELP,
         _t("&Help") + "\tF1", _t("Show Help"));
     menuHelp->Append(menuItemHelp);
 
     //Community Submenu
-    wxMenuItem* menuItemWebsite = new wxMenuItem(menuHelp, MENU_WEBSITE
+    wxMenuItem* menuItemWebsite = new mmPaletteMenuItem(menuHelp, MENU_WEBSITE
         , _t("&Website")
         , _t("Visit MMEX website for the latest news and updates"));
-    wxMenuItem* menuItemFacebook = new wxMenuItem(menuHelp, MENU_FACEBOOK
+    wxMenuItem* menuItemFacebook = new mmPaletteMenuItem(menuHelp, MENU_FACEBOOK
         , _t("Face&book"), _t("Visit MMEX Facebook page"));
-    wxMenuItem* menuItemCrowdin = new wxMenuItem(menuHelp, MENU_CROWDIN
+    wxMenuItem* menuItemCrowdin = new mmPaletteMenuItem(menuHelp, MENU_CROWDIN
         , _t("&Crowdin"), _t("Help translate MMEX on Crowdin"));
-    wxMenuItem* menuItemTwitter = new wxMenuItem(menuHelp, MENU_TWITTER
+    wxMenuItem* menuItemTwitter = new mmPaletteMenuItem(menuHelp, MENU_TWITTER
         , _t("&X"), _t("Follow MMEX on X"));
-    wxMenuItem* menuItemYouTube = new wxMenuItem(menuHelp, MENU_YOUTUBE
+    wxMenuItem* menuItemYouTube = new mmPaletteMenuItem(menuHelp, MENU_YOUTUBE
         , _t("&YouTube"), _t("Watch MMEX videos on YouTube"));
-    wxMenuItem* menuItemSlack = new wxMenuItem(menuHelp, MENU_SLACK
+    wxMenuItem* menuItemSlack = new mmPaletteMenuItem(menuHelp, MENU_SLACK
         , _t("&Slack"), _t("Communicate with the MMEX team online"));
-    wxMenuItem* menuItemGitHub = new wxMenuItem(menuHelp, MENU_GITHUB
+    wxMenuItem* menuItemGitHub = new mmPaletteMenuItem(menuHelp, MENU_GITHUB
         , _t("&GitHub"), _t("Access open source code repository and track reported bug statuses"));
-    wxMenuItem* menuItemWiki = new wxMenuItem(menuHelp, MENU_WIKI
+    wxMenuItem* menuItemWiki = new mmPaletteMenuItem(menuHelp, MENU_WIKI
         , _t("Wi&ki"), _t("Read and update MMEX wiki"));
-    wxMenuItem* menuItemReportIssues = new wxMenuItem(menuHelp, MENU_REPORTISSUES
+    wxMenuItem* menuItemReportIssues = new mmPaletteMenuItem(menuHelp, MENU_REPORTISSUES
         , _t("&Forum")
         , _t("Visit MMEX forum to read and post comments and for support"));
-    wxMenuItem* menuItemAppleAppStore = new wxMenuItem(menuHelp, MENU_APPLE_APPSTORE
+    wxMenuItem* menuItemAppleAppStore = new mmPaletteMenuItem(menuHelp, MENU_APPLE_APPSTORE
         , _t("MMEX for &iOS")
         , _t("Install MMEX on iPads and iPhones"));
-    wxMenuItem* menuItemGooglePlay = new wxMenuItem(menuHelp, MENU_GOOGLEPLAY
+    wxMenuItem* menuItemGooglePlay = new mmPaletteMenuItem(menuHelp, MENU_GOOGLEPLAY
         , _t("MMEX for &Android")
         , _t("Install MMEX for Android based smartphones and tablets"));
-    wxMenuItem* menuItemNotify = new wxMenuItem(menuHelp, MENU_ANNOUNCEMENTMAILING
+    wxMenuItem* menuItemNotify = new mmPaletteMenuItem(menuHelp, MENU_ANNOUNCEMENTMAILING
         , _t("&Newsletter")
         , _t("Visit the MMEX blog to view announcements"));
-    wxMenuItem* menuItemRSS = new wxMenuItem(menuHelp, MENU_RSS
+    wxMenuItem* menuItemRSS = new mmPaletteMenuItem(menuHelp, MENU_RSS
         , _t("&RSS Feed"), _t("Connect RSS web feed to news aggregator"));
-    wxMenuItem* menuItemDonate = new wxMenuItem(menuHelp, MENU_DONATE
+    wxMenuItem* menuItemDonate = new mmPaletteMenuItem(menuHelp, MENU_DONATE
         , _t("Make a &Donation")
         , _t("Donate to the MMEX team to support infrastructure and development"));
-    wxMenuItem* menuItemBuyCoffee = new wxMenuItem(menuHelp, MENU_BUY_COFFEE
+    wxMenuItem* menuItemBuyCoffee = new mmPaletteMenuItem(menuHelp, MENU_BUY_COFFEE
         , _t("&Buy us a Coffee")
         , _t("Buy a key developer a coffee"));
 
-    wxMenuItem* menuItemCommunity = new wxMenuItem(menuHelp, MENU_COMMUNITY
+    wxMenuItem* menuItemCommunity = new mmPaletteMenuItem(menuHelp, MENU_COMMUNITY
         , _t("&Community")
         , _t("Stay in touch with MMEX community"));
 
-    wxMenu* menuCommunity = new mmPaletteMenu;
+    mmPaletteMenu* menuCommunity = new mmPaletteMenu;
     menuCommunity->Append(menuItemWebsite);
     menuCommunity->Append(menuItemGitHub);
     menuCommunity->Append(menuItemCrowdin);
@@ -2313,25 +2313,25 @@ void mmFrame::createMenu()
     menuItemCommunity->SetSubMenu(menuCommunity);
     menuHelp->Append(menuItemCommunity);
 
-    wxMenuItem* menuItemReportBug = new wxMenuItem(menuTools, MENU_REPORT_BUG
+    wxMenuItem* menuItemReportBug = new mmPaletteMenuItem(menuTools, MENU_REPORT_BUG
         , _t("Report a &Bug")
         , _t("Report an error in application to the developers"));
     menuHelp->Append(menuItemReportBug);
 
-    wxMenuItem* menuItemDiagnostics = new wxMenuItem(menuTools, MENU_DIAGNOSTICS
+    wxMenuItem* menuItemDiagnostics = new mmPaletteMenuItem(menuTools, MENU_DIAGNOSTICS
         , _t("View &Diagnostics")
         , _t("Help provide information to the developers"));
     menuHelp->Append(menuItemDiagnostics);
 
-    wxMenuItem* menuItemAppStart = new wxMenuItem(menuTools, MENU_SHOW_APPSTART
+    wxMenuItem* menuItemAppStart = new mmPaletteMenuItem(menuTools, MENU_SHOW_APPSTART
         , _t("&Show App Start Dialog"), _t("App Start Dialog"));
     menuHelp->Append(menuItemAppStart);
 
-    wxMenuItem* menuItemCheck = new wxMenuItem(menuTools, MENU_CHECKUPDATE
+    wxMenuItem* menuItemCheck = new mmPaletteMenuItem(menuTools, MENU_CHECKUPDATE
         , _t("Check for &Updates"), _t("Check For Updates"));
     menuHelp->Append(menuItemCheck);
 
-    wxMenuItem* menuItemAbout = new wxMenuItem(menuTools, wxID_ABOUT
+    wxMenuItem* menuItemAbout = new mmPaletteMenuItem(menuTools, wxID_ABOUT
         , _t("&About"), _t("About dialog"));
     menuHelp->Append(menuItemAbout);
 
