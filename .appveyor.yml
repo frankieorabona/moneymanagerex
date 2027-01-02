@@ -94,10 +94,9 @@ cache:
 
 install:
 - echo [%DATE% %TIME%] Preparing build dependencies
-# Cache restoration has already run. A cold library build takes ~35 minutes;
-# the combined cold dependency + application compile exceeded the hosted job
-# time limit. Warm the dependency cache in a successful separate job first.
-# Check both headers and real library files, not just existing directories.
+# Cache restoration has already run. Check headers and real library files,
+# not just existing directories. A missing cache must not turn a package
+# build into a successful dependency-only job.
 - set "MMEX_REBUILD_WX=0"
 - if not exist "%wxwin%\include\wx\wx.h" set "MMEX_REBUILD_WX=1"
 - if not exist "%wxLibFolder%\wxmsw*_core.lib" set "MMEX_REBUILD_WX=1"
@@ -105,10 +104,17 @@ install:
 - set "MMEX_REBUILD_CURL=0"
 - if not exist "%curlLibFolder%\include\curl\curl.h" set "MMEX_REBUILD_CURL=1"
 - if not exist "%curlLibFolder%\lib\*curl*.lib" set "MMEX_REBUILD_CURL=1"
-- set "MMEX_THEME_DEPS_ONLY=0"
-- if "%MMEX_THEME_FAST_BUILD%"=="1" if "%MMEX_REBUILD_WX%"=="1" set "MMEX_THEME_DEPS_ONLY=1"
-- if "%MMEX_THEME_FAST_BUILD%"=="1" if "%MMEX_REBUILD_CURL%"=="1" set "MMEX_THEME_DEPS_ONLY=1"
-- if "%MMEX_THEME_DEPS_ONLY%"=="1" echo Dependency cache is cold - dependency-only warmup job
+# On the theme branch, reduce the cold wxWidgets build time by using the
+# installed Ninja generator when available (same MSVC toolchain and ABI).
+# Keep NMake on the normal build path, and as a fallback if Ninja is absent.
+- set "MMEX_WX_GENERATOR=NMake Makefiles"
+- if "%MMEX_THEME_FAST_BUILD%"=="1" (
+    where ninja.exe >nul 2>nul && set "MMEX_WX_GENERATOR=Ninja" || echo Ninja unavailable - using NMake
+  )
+- set "MMEX_WX_BUILD_ARGS="
+- if "%MMEX_WX_GENERATOR%"=="Ninja" set "MMEX_WX_BUILD_ARGS=--parallel 2"
+# Do not spend extra time probing/populating a compiler cache on a cold job.
+- if "%MMEX_THEME_FAST_BUILD%"=="1" if not "%MMEX_REBUILD_WX%%MMEX_REBUILD_CURL%"=="00" set "MMEX_THEME_TRY_CLCACHE=0"
 # setup clcache
 - nuget install clcache -Version %clcVer% -ExcludeVersion -Verbosity quiet
 - copy clcache\clcache-%clcVer%\clcache.exe clcache\clcache-%clcVer%\cl.exe
@@ -125,12 +131,12 @@ install:
     (curl -fsSL --fail-early -O %wxURL%/wxWidgets-%wxVer%.7z &&
     7z x -y "-o%wxwin%" wx*-%wxVer%*.7z) &&
     cd %wxwin% &&
-    cmake . -G "NMake Makefiles"
+    cmake . -G "%MMEX_WX_GENERATOR%"
       -DCMAKE_BUILD_TYPE=%configuration%
       -DwxBUILD_SHARED=%wxShared% 
       -DwxUSE_WEBVIEW_EDGE=ON 
       -DwxBUILD_VENDOR=mmex &&
-    cmake --build .
+    cmake --build . %MMEX_WX_BUILD_ARGS%
   )
 # libcurl
 - if %configuration%==Debug (
@@ -151,17 +157,35 @@ install:
     cmake --build . --target install --config %configuration%
       -- /maxcpucount /verbosity:minimal /nologo /p:PreferredToolArchitecture=x64 %curlFlags%
   )
-# Verify that the cache is complete before marking a warmup job successful.
+# Validate the actual build dependencies before compiling MMEX.
 - if not exist "%wxwin%\include\wx\wx.h" exit /b 1
 - if not exist "%wxLibFolder%\wxmsw*_core.lib" exit /b 1
 - if not exist "%wxLibFolder%\wxmsw*_webview.lib" exit /b 1
 - if not exist "%curlLibFolder%\include\curl\curl.h" exit /b 1
 - if not exist "%curlLibFolder%\lib\*curl*.lib" exit /b 1
-# appveyor exit finalizes successful jobs, including cache save, by default.
-# A warmup is deliberately not a package build; rerun the SAME commit afterwards.
-- if "%MMEX_THEME_DEPS_ONLY%"=="1" echo [%DATE% %TIME%] DEPENDENCY CACHE WARMUP COMPLETE - rebuild this commit to produce the portable ZIP
-- if "%MMEX_THEME_DEPS_ONLY%"=="1" set "APPVEYOR_SKIP_FINALIZE_ON_EXIT="
-- if "%MMEX_THEME_DEPS_ONLY%"=="1" appveyor exit
+# If cache storage fails and the hosted job times out during MMEX compilation,
+# retain explicitly downloadable dependency bundles for a recovery build.
+# These are NOT portable application packages; the normal package step still
+# runs in this same job. Do not export them on unrelated branches or tags.
+- ps: |
+    if ($env:MMEX_THEME_FAST_BUILD -eq '1' -and ($env:MMEX_REBUILD_WX -eq '1' -or $env:MMEX_REBUILD_CURL -eq '1')) {
+      $wxArchive = Join-Path $env:APPVEYOR_BUILD_FOLDER 'theme-build-deps-wx.7z'
+      $curlArchive = Join-Path $env:APPVEYOR_BUILD_FOLDER 'theme-build-deps-curl.7z'
+      Push-Location $env:wxwin
+      try {
+        & 7z a -t7z -mx=1 $wxArchive include lib
+        if ($LASTEXITCODE -eq 0) { Push-AppveyorArtifact $wxArchive -FileName 'theme-build-deps-wx.7z' }
+      } catch { Write-Warning "Optional wxWidgets dependency artifact could not be uploaded: $_" }
+      finally { Pop-Location }
+      Push-Location $env:curlLibFolder
+      try {
+        & 7z a -t7z -mx=1 $curlArchive '.\*'
+        if ($LASTEXITCODE -eq 0) { Push-AppveyorArtifact $curlArchive -FileName 'theme-build-deps-curl.7z' }
+      } catch { Write-Warning "Optional curl dependency artifact could not be uploaded: $_" }
+      finally { Pop-Location }
+      $global:LASTEXITCODE = 0
+    }
+- echo [%DATE% %TIME%] Dependencies ready - continuing to MMEX and portable packaging
 
 before_build:
 - cd %APPVEYOR_BUILD_FOLDER%
